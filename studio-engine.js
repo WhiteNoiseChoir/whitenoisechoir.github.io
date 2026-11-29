@@ -110,7 +110,7 @@ legacyStudioRecipes.forEach((recipe,index)=>{
 });
 // Public home is a fixed ten-minute WAV-only sound-mix workspace.
 // /vi/ remains the internal video assembly tool for owner review.
-const homepageWavOnly = /^\/(?:index\.html)?$/.test(location.pathname);
+const homepageWavOnly = false; // Owner-only homepage is the full audiovisual Studio.
 function restrictHomeMix(project){
   if(!homepageWavOnly)return project;
   if(project.length===600 && project.tracks.every(t=>t.start<600 && (!t.duration || t.start+t.duration<=600)))return project;
@@ -121,7 +121,7 @@ const trialData = JSON.parse(document.getElementById('studio-trial')?.textConten
 const dualSceneSlot = new URLSearchParams(location.search).get('dual-scene');
 const projectStorageKey = (studioEnglish ? 'wnc.studio.project.en.v1'
   : (trialData ? 'wnc.studio.trial.' + trialData.slug : 'wnc.studio.project.v1'))
-  + (['A','B'].includes(dualSceneSlot) && location.pathname.startsWith('/vi/') ? '.dual.' + dualSceneSlot : '');
+  + (['A','B'].includes(dualSceneSlot) && (/^\/(?:index\.html|vi\/?(?:index\.html)?)?$/.test(location.pathname)) ? '.dual.' + dualSceneSlot : '');
 function normalizeProject(saved) {
   if (!saved || !Number.isFinite(saved.length) || !Array.isArray(saved.tracks)) throw Error('Invalid project');
   const title = typeof saved.title === 'string' && saved.title.trim() ? saved.title.slice(0,100) : tr('Bản phối chưa đặt tên');
@@ -151,7 +151,7 @@ function readMix() {
       if (Object.hasOwn(presets, code)) return presets[code]();
       return normalizeProject(JSON.parse(decodeURIComponent(code)));
     }
-    const saved = localStorage.getItem(projectStorageKey);
+    const saved = localStorage.getItem(projectStorageKey) || (!trialData && !dualSceneSlot && !studioEnglish ? localStorage.getItem('wnc.studio.project.en.v1') : null);
     if (saved) return normalizeProject(JSON.parse(saved));
     if (trialData?.project) return normalizeProject(trialData.project);
     if (trialData?.preset && Object.hasOwn(presets,trialData.preset)) return presets[trialData.preset]();
