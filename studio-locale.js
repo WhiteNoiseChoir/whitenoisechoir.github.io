@@ -123,3 +123,50 @@ const englishText = {
 };
 const tr = text => studioEnglish ? (englishText[text] ?? text) : text;
 const originalEnglishNames = ["Close stream","Stream frog","American robin","Barred owl","Bumblebee","Crackling fireplace","Rain on glass","Denali wolf howl","Distant passing train","Rain on leaves","Rain on the roof","Distant thunder","Creaking wood","Water dripping from the eaves","Distant answering wolf"];
+
+// Localize display only. Keep original source names searchable and preserve all IDs and provenance.
+const vietnameseNatureNames = {
+  "Barred Owl": "Cú vằn Bắc Mỹ",
+  "American Toad": "Cóc Mỹ",
+  "Greater Anglewing": "Muỗm cánh góc lớn",
+  "Northern Cricket Frog": "Ếch dế phương Bắc",
+  "Gray Treefrog": "Ếch cây xám",
+  "North American Green Frog": "Ếch xanh Bắc Mỹ",
+  "Eastern Screech-Owl": "Cú mèo miền Đông",
+  "American Bullfrog": "Ếch bò Mỹ",
+  "American Barn Owl": "Cú lợn Mỹ",
+  "Western Barn Owl": "Cú lợn phương Tây",
+  "North American Barn Owl": "Cú lợn Bắc Mỹ",
+  "Asian Common Toad": "Cóc nhà châu Á",
+  "Cane Toad": "Cóc mía",
+  "Common Chinese Tree Frog": "Ếch cây Trung Quốc",
+  "Coyote": "Sói đồng cỏ",
+  "Red Fox": "Cáo đỏ",
+  "Western Roe Deer": "Hươu hoẵng châu Âu",
+  "North American River Otter": "Rái cá sông Bắc Mỹ",
+  "Western Honey Bee": "Ong mật phương Tây",
+  "Common Eastern Bumble Bee": "Ong nghệ miền Đông",
+  "Sound Gallery - Rain": "Tiếng mưa",
+  "Sound Library - Thunder": "Tiếng sấm",
+  "Sound Library - Wolves": "Tiếng sói",
+  "Sound Library - Coyote": "Tiếng sói đồng cỏ",
+  "Sound Gallery - Coyote Chase": "Sói đồng cỏ đuổi nhau",
+  "Soundscapes": "Không gian âm thanh thiên nhiên",
+  "Natural Soundscapes of Rocky Mountain National Park": "Không gian âm thanh Vườn quốc gia Rocky Mountain",
+  "Heavy Rain": "Mưa lớn",
+  "Light Rain": "Mưa nhẹ",
+  "Waterfall": "Thác nước",
+  "Close stream": "Suối gần",
+  "Stream frog": "Ếch suối",
+  "American robin": "Chim cổ đỏ Mỹ",
+  "Barred owl": "Cú vằn Bắc Mỹ"
+};
+function vietnameseNatureLabel(name,group,subtype='') {
+  if(studioEnglish || !name || /[ăâđêôơưáàảãạấầẩẫậắằẳẵặéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ]/i.test(name)) return name;
+  if(vietnameseNatureNames[name]) return vietnameseNatureNames[name];
+  const words=(name+' '+subtype).toLowerCase();
+  const species=/\b(owl|strix|bubo|otus|megascops|tyto)\b/.test(words)?'Cú':/\b(nightjar|poorwill|whip-poor-will|caprimulgus)\b/.test(words)?'Chim đêm':/\b(frog|froglet|treefrog|toad|toadlet)\b/.test(words)?'Ếch nhái':/\b(cicada|cicadas)\b/.test(words)?'Ve sầu':/\b(katydid|bush.cricket|anglewing|shieldback)\b/.test(words)?'Muỗm':/\b(cricket|gryll)\b/.test(words)?'Dế':/\b(grasshopper)\b/.test(words)?'Châu chấu':/\b(bat)\b/.test(words)?'Dơi':null;
+  const groups={water:'Nước chảy',fire:'Lửa',rain:'Mưa và sấm',wind:'Gió',wildlife:'Động vật',other:'Âm thanh thiên nhiên',insects:'Côn trùng',night_birds:'Chim đêm',amphibians:'Ếch nhái',other_wildlife:'Động vật',weather:'Thời tiết',soundscapes:'Không gian thiên nhiên'};
+  const prefix=species||groups[group]||'Bản ghi âm';
+  return prefix+' · '+name;
+}
