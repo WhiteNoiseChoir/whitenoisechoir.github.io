@@ -1,0 +1,8 @@
+.git
+.github
+ops
+audits
+docs
+test
+scripts
+**/__pycache__
