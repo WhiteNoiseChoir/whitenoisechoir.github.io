@@ -44,10 +44,10 @@
     const credit = clean(row.credit);
     if (license.toUpperCase().startsWith('CC-BY') && (!credit || !licenseUrl)) return null;
     return {
-      id: row.id, key: row.key, name: clean(row.name).slice(0, 180),
+      id: row.id, key: row.key, name: vietnameseNatureLabel(clean(row.name).slice(0,180), groupFor(row), row.aliases), originalName:clean(row.name).slice(0,180),
       duration: row.duration, source, license,
       licenseUrl, credit: credit.slice(0, 280),
-      group: groupFor(row), aliases: clean(row.aliases).slice(0, 360),
+      group: groupFor(row), aliases: [clean(row.name),clean(row.aliases)].join(' ').slice(0, 540),
       assetStatus: 'PUBLIC_LICENSE_DECLARED_LISTENING_QA_NOT_GUARANTEED',
       privateMusic: false
     };
@@ -55,7 +55,7 @@
   const fail = message => { if (status) status.textContent = message; };
   async function load() {
     fail(document.documentElement.lang === 'vi'
-      ? 'Đang tải thư viện âm thanh công khai…' : 'Loading public sound library…');
+      ? 'Đang tải thư viện âm thanh thiên nhiên…' : 'Loading public sound library…');
     try {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 60000);
@@ -85,14 +85,14 @@
       refreshLibraryGroups();
       renderLibrary();
       render();
-      fail((document.documentElement.lang === 'vi' ? 'Thư viện công khai: ' : 'Public sound library: ') +
+      fail((document.documentElement.lang === 'vi' ? 'Thư viện thiên nhiên: ' : 'Public sound library: ') +
         displayNumber(payload.rows.length) +
-        (document.documentElement.lang === 'vi' ? ' nguồn có metadata giấy phép. Không cần mã. Đã bổ sung ' : ' license-declared sources. No unlock code. Added ') +
+        (document.documentElement.lang === 'vi' ? ' bản ghi có thông tin giấy phép. Đã bổ sung ' : ' license-declared sources. No unlock code. Added ') +
         displayNumber(added) + '.');
     } catch (error) {
       console.warn('Public catalog unavailable:', error);
       fail(document.documentElement.lang === 'vi'
-        ? 'Chưa tải được catalog công khai; các nguồn có sẵn vẫn dùng được. Thử tải lại trang.'
+        ? 'Chưa tải được danh mục âm thanh; các nguồn có sẵn vẫn dùng được. Thử tải lại trang.'
         : 'Could not load the public catalog. Built-in audio still works. Try refreshing.');
     }
   }
@@ -110,6 +110,7 @@
         const asset = validate(row);
         if (!asset || !/^(CC0(?:-1\.0)?|PUBLIC DOMAIN)$/i.test(asset.license)) continue;
         asset.group = fallbackGroup[memberKeys.get(row.key).group] || 'other';
+        asset.name = vietnameseNatureLabel(asset.originalName, memberKeys.get(row.key).group, row.aliases);
         const i = rawAssetIndex.get(asset.id);
         if (i !== undefined) {
           if (!assets[i].pending) continue;
@@ -125,6 +126,7 @@
         const asset = byKey.get(member.key);
         if (!asset || asset.pending || eliteDenied.has(member.id)) continue;
         asset.eliteTrial = true;
+        if(asset.originalName) asset.name = vietnameseNatureLabel(asset.originalName,member.group,asset.aliases);
         asset.aliases = [asset.aliases, 'elite tinh hoa technical pass listening pending', member.group].filter(Boolean).join(' ');
         ready++;
       }
