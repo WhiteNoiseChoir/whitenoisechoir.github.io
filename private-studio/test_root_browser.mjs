@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {randomBytes} from 'node:crypto';
+import {existsSync} from 'node:fs';
+import {chromium} from 'playwright';
+import {setTimeout as sleep} from 'node:timers/promises';
+const host='http://127.0.0.1:8765',password=randomBytes(24).toString('hex');
+const server=spawn('python',['private-studio/server.py'],{env:{...process.env,PORT:'8765',LOCAL_TEST:'1',OWNER_USERNAME:'test-owner',OWNER_PASSWORD:password,OWNER_PASSWORD_HASH:''},stdio:['ignore','ignore','inherit']});
+let browser;
+try{
+  for(let i=0;i<100;i++){try{if((await fetch(host+'/healthz')).ok)break}catch{}await sleep(100);}
+  const executablePath=['/usr/bin/google-chrome','/usr/bin/chromium'].find(existsSync);
+  browser=await chromium.launch({executablePath,headless:true,args:['--autoplay-policy=no-user-gesture-required']});
+  const context=await browser.newContext({acceptDownloads:true,viewport:{width:1440,height:960}});
+  const page=await context.newPage();
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(host+'/');
+  await page.locator('[name=username]').fill('test-owner');
+  await page.locator('[name=password]').fill(password);
+  await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+  await page.waitForURL(host+'/');
+  assert.equal(await page.locator('html').getAttribute('lang'),'vi');
+  assert.equal(await page.locator('h1').textContent(),'Phòng phối âm thiên nhiên');
+  for(const id of ['av-live-preview','video-input','render-video','mux-video','video-prompt','render','open-project','minutes'])assert.equal(await page.locator('#'+id).count(),1,id);
+  assert.equal(await page.locator('#minutes').isEnabled(),true);
+  await page.locator('#elite-trial-status').waitFor({timeout:90000});
+  assert.match(await page.locator('#elite-trial-status').textContent(),/457\/457/);
+  assert.equal(await page.locator('#library-group').inputValue(),'elite-trial');
+  const project={title:'Kiểm thử trang chủ',length:6,master:.5,tracks:[{assetKey:'audio/forest-stream-real.mp3',start:0,gain:.25,loop:true,mute:false}]};
+  await page.locator('#open-project').setInputFiles({name:'test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
+  await page.waitForFunction(()=>document.querySelector('#title').value==='Kiểm thử trang chủ');
+  assert.equal(await page.locator('#minutes').inputValue(),'0.1');
+  assert.equal(await page.locator('#layer-count').textContent(),'1 lớp');
+  await page.locator('#render').click();
+  await page.waitForFunction(()=>document.querySelector('#audio-result a[download]'),null,{timeout:90000});
+  console.log('PASS real R2 audio, six-second WAV render, root JSON and 457 Elite');
+  await page.goto(host+'/vi/');
+  assert.equal(await page.locator('#title').inputValue(),'Kiểm thử trang chủ');
+  await page.goto(host+'/vi/dual-scene/');
+  for(const id of ['scene-A','scene-B'])await page.frameLocator('#'+id).locator('#video-studio').waitFor({timeout:30000});
+  assert.deepEqual(errors,[]);
+  console.log('PASS Vietnamese legacy alias, same-origin authenticated dual scene and shared project storage');
+}finally{await browser?.close();server.kill();}
