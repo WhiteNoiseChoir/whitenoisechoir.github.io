@@ -73,7 +73,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Robots-Tag","noindex, nofollow")
         self.send_header("X-Content-Type-Options","nosniff")
         self.send_header("X-Frame-Options","DENY")
-        self.send_header("Referrer-Policy","no-referrer")
+        self.send_header("Referrer-Policy","same-origin")
         self.send_header("Content-Security-Policy","frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
     def respond(self,status,body=b"",typ="text/plain; charset=utf-8",extra=None):
         self.send_response(status);self.headers_common();self.send_header("Content-Type",typ)
@@ -98,11 +98,19 @@ class Handler(BaseHTTPRequestHandler):
     def same_origin(self):
         origin=self.headers.get("Origin","")
         host=self.headers.get("Host","")
-        return origin in {"https://"+host, "http://"+host} if os.environ.get("LOCAL_TEST")=="1" else origin=="https://"+host
+        if os.environ.get("LOCAL_TEST")=="1":
+            return origin in {"https://"+host, "http://"+host}
+        # Railway may rewrite Host. Trust only explicitly approved HTTPS origins,
+        # never arbitrary forwarded headers or opaque/null origins.
+        allowed={"https://private-studio-production-bc9e53a8.up.railway.app",
+                 "https://whitenoisechoir.com","https://www.whitenoisechoir.com"}
+        return origin in allowed
     def do_POST(self):
         p=urlsplit(self.path).path
         if p not in {"/login","/logout"}:self.respond(404);return
-        if not self.same_origin():self.respond(403,b"Origin rejected");return
+        if not self.same_origin():
+            self.close_connection=True
+            self.respond(403,login_page("Yêu cầu đăng nhập không hợp lệ. Mở lại trang đăng nhập và thử lại.",configured=READY),"text/html; charset=utf-8");return
         if p=="/logout":
             with LOCK:SESSIONS.pop(self.cookie_token(),None)
             self.redirect("/login",COOKIE+"=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0");return
