@@ -1,0 +1,50 @@
+[
+  {
+    "sha256": "b413b8b99bf8c54fee3460ee0d1d3d71069b584705f15dad13cafff1e69471ca",
+    "r2_key": "asset-library/raw/sha256/b4/b413b8b99bf8c54fee3460ee0d1d3d71069b584705f15dad13cafff1e69471ca.mp3",
+    "title": "winter-508110",
+    "family": "fire-detail"
+  },
+  {
+    "sha256": "3bfc0b558cc96416106360c91817f753a0996ded6e3d8a6b61523f55d2455e0e",
+    "r2_key": "asset-library/raw/sha256/3b/3bfc0b558cc96416106360c91817f753a0996ded6e3d8a6b61523f55d2455e0e.mp3",
+    "title": "winter-555737",
+    "family": "winter-water"
+  },
+  {
+    "sha256": "0a61bda3130d2d28b3e5929b6bff644680fcc217d19f8baa849140d05ce534ad",
+    "r2_key": "asset-library/raw/sha256/0a/0a61bda3130d2d28b3e5929b6bff644680fcc217d19f8baa849140d05ce534ad.mp3",
+    "title": "winter-719852",
+    "family": "snow-forest"
+  },
+  {
+    "sha256": "8c6ea5a3e9400c573ccb520450ada8b4c7c43284ae0574e71b599a56db5a81c7",
+    "r2_key": "asset-library/raw/sha256/8c/8c6ea5a3e9400c573ccb520450ada8b4c7c43284ae0574e71b599a56db5a81c7.mp3",
+    "title": "winter-688899",
+    "family": "wind"
+  },
+  {
+    "sha256": "12954c846fbe364ed608807725c29f962a7bb2fbfede0c18c1ea166097b9c36d",
+    "r2_key": "asset-library/raw/sha256/12/12954c846fbe364ed608807725c29f962a7bb2fbfede0c18c1ea166097b9c36d.mp3",
+    "title": "winter-679753",
+    "family": "wind"
+  },
+  {
+    "sha256": "94791d8805c938f62b91c0273afb1b948b25f26a3b090e47302ed54305934b95",
+    "r2_key": "asset-library/raw/sha256/94/94791d8805c938f62b91c0273afb1b948b25f26a3b090e47302ed54305934b95.mp3",
+    "title": "winter-261225",
+    "family": "winter-water"
+  },
+  {
+    "sha256": "80f56b6c90b82db1522b23523c1f4e0803a27476e92d71aebaacca34f826dbd0",
+    "r2_key": "asset-library/raw/sha256/80/80f56b6c90b82db1522b23523c1f4e0803a27476e92d71aebaacca34f826dbd0.mp3",
+    "title": "winter-567356",
+    "family": "window-wind"
+  },
+  {
+    "sha256": "6fb695bee701dd0dc48d862ad333c3af22759e0e517393de1d627b1e7885cb76",
+    "r2_key": "asset-library/raw/sha256/6f/6fb695bee701dd0dc48d862ad333c3af22759e0e517393de1d627b1e7885cb76.mp3",
+    "title": "winter-117513",
+    "family": "wind"
+  }
+]
