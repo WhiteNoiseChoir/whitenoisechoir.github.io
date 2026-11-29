@@ -35,7 +35,7 @@ jobs:
           from pathlib import Path
           for name in ('index.html','vi/index.html'):
               html=Path(name).read_text()
-              assert '<script src="/studio-public-catalog.js?v=public-20261120"></script>' in html
+              assert '<script src="/studio-public-catalog.js?v=elite-20261129"></script>' in html
               assert 'id="public-catalog-status"' in html
               assert 'id="vault-key"' not in html
           loader=Path('studio-public-catalog.js').read_text()
