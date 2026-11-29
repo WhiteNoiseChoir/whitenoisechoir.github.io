@@ -1,0 +1,236 @@
+[
+  {
+    "sha256": "a2ead39d080b346c46ed237adc46e83f747d19a81345f74a5e5d115be5f131ac",
+    "r2_key": "asset-library/raw/sha256/a2/a2ead39d080b346c46ed237adc46e83f747d19a81345f74a5e5d115be5f131ac.mp3",
+    "title": "winter-pine-forest",
+    "family": "winter-pine-wind"
+  },
+  {
+    "sha256": "0c7f7451a18373dce28121c4d6339ca254bf762d2e3c828914257a7d41cdfb25",
+    "r2_key": "asset-library/raw/sha256/0c/0c7f7451a18373dce28121c4d6339ca254bf762d2e3c828914257a7d41cdfb25.mp3",
+    "title": "winter-conifer-wind",
+    "family": "winter-wind"
+  },
+  {
+    "sha256": "571aed9c9284356ffb975c37374390756dfc0c024ecc75ad568b6f81f04c0708",
+    "r2_key": "asset-library/raw/sha256/57/571aed9c9284356ffb975c37374390756dfc0c024ecc75ad568b6f81f04c0708.mp3",
+    "title": "six-minute-fireplace",
+    "family": "fireplace"
+  },
+  {
+    "sha256": "b19a078d9d50c399cdb92c50e19c940ec8fe98d44e04cd1a20654b5326e5e7bd",
+    "r2_key": "asset-library/raw/sha256/b1/b19a078d9d50c399cdb92c50e19c940ec8fe98d44e04cd1a20654b5326e5e7bd.mp3",
+    "title": "kentucky-snowstorm",
+    "family": "snowstorm"
+  },
+  {
+    "sha256": "5bbd3a7e6600d94bbd3a21a01399ce66e46d1dd78043b820f4d40c25e40fcafb",
+    "r2_key": "asset-library/raw/sha256/5b/5bbd3a7e6600d94bbd3a21a01399ce66e46d1dd78043b820f4d40c25e40fcafb.mp3",
+    "title": "snowmelt-creek-wind",
+    "family": "snowmelt-stream"
+  },
+  {
+    "sha256": "d7b11abe77520f55268b26d02ba8ecedb7a403f0f2dbb939717c201c06586515",
+    "r2_key": "asset-library/raw/sha256/d7/d7b11abe77520f55268b26d02ba8ecedb7a403f0f2dbb939717c201c06586515.mp3",
+    "title": "winter-windy-forest",
+    "family": "winter-forest-wind"
+  },
+  {
+    "sha256": "214be291801fea86e9fa0c5fbe7bfa6c8b5d4fa88820664222784893a0cf3b1a",
+    "r2_key": "asset-library/raw/sha256/21/214be291801fea86e9fa0c5fbe7bfa6c8b5d4fa88820664222784893a0cf3b1a.mp3",
+    "title": "snow-silence",
+    "family": "quiet-snowfield"
+  },
+  {
+    "sha256": "9dda6095aebf9f7e11f693740a5d60e5c88fcb80ac9cf0336f6333495e9c67e9",
+    "r2_key": "asset-library/raw/sha256/9d/9dda6095aebf9f7e11f693740a5d60e5c88fcb80ac9cf0336f6333495e9c67e9.mp3",
+    "title": "appalachian-light-snow",
+    "family": "snow-forest"
+  },
+  {
+    "sha256": "17d0297b40f794f103625c208c1011314c59827749b7c1f67bd4829a083d5b29",
+    "r2_key": "asset-library/raw/sha256/17/17d0297b40f794f103625c208c1011314c59827749b7c1f67bd4829a083d5b29.mp3",
+    "title": "campfire-detail",
+    "family": "fire-detail"
+  },
+  {
+    "sha256": "5b6dd84949707036bc754dad52fbf23093ab9d16fe306bf8f69aacd442cf86c1",
+    "r2_key": "asset-library/raw/sha256/5b/5b6dd84949707036bc754dad52fbf23093ab9d16fe306bf8f69aacd442cf86c1.mp3",
+    "title": "night-campfire-nature",
+    "family": "campfire"
+  },
+  {
+    "sha256": "d1f8b022feaee421eb6a0b16754e90f1e0289bd4cf09253d6262ea6235ae3d95",
+    "r2_key": "asset-library/raw/sha256/d1/d1f8b022feaee421eb6a0b16754e90f1e0289bd4cf09253d6262ea6235ae3d95.mp3",
+    "title": "tent-fabric-light",
+    "family": "tent-fabric-foley"
+  },
+  {
+    "sha256": "d1df7f588a5d0e85591e07c7a2afa022d8a9cc9e8e74d775afc402443ccf71b5",
+    "r2_key": "asset-library/raw/sha256/d1/d1df7f588a5d0e85591e07c7a2afa022d8a9cc9e8e74d775afc402443ccf71b5.mp3",
+    "title": "tent-fabric-heavy",
+    "family": "tent-fabric-foley"
+  },
+  {
+    "sha256": "2475437e0e9dee8aa94696a897919b7971519dc1a94fbda4e19f404ffb1a778b",
+    "r2_key": "asset-library/raw/sha256/24/2475437e0e9dee8aa94696a897919b7971519dc1a94fbda4e19f404ffb1a778b.mp3",
+    "title": "winter-654043",
+    "family": "fire"
+  },
+  {
+    "sha256": "6d9cb4c76483081395ce76829e70bf31f1bb7ad0af27ac4a7658083090641def",
+    "r2_key": "asset-library/raw/sha256/6d/6d9cb4c76483081395ce76829e70bf31f1bb7ad0af27ac4a7658083090641def.mp3",
+    "title": "winter-707262",
+    "family": "fire"
+  },
+  {
+    "sha256": "e9927f86e1c0f2af7c41125ac55904deccb2014a5be784ccf74fa29bac3d5e82",
+    "r2_key": "asset-library/raw/sha256/e9/e9927f86e1c0f2af7c41125ac55904deccb2014a5be784ccf74fa29bac3d5e82.mp3",
+    "title": "winter-508844",
+    "family": "fire"
+  },
+  {
+    "sha256": "35c579db1d4586f67b2919512c95a021f09eec343595ef363c41a61e1ad7c199",
+    "r2_key": "asset-library/raw/sha256/35/35c579db1d4586f67b2919512c95a021f09eec343595ef363c41a61e1ad7c199.mp3",
+    "title": "winter-191579",
+    "family": "fire"
+  },
+  {
+    "sha256": "1618ec3144c17b6772ae047f531f0a19eee1333ad7e613e86acbab7b33e6d767",
+    "r2_key": "asset-library/raw/sha256/16/1618ec3144c17b6772ae047f531f0a19eee1333ad7e613e86acbab7b33e6d767.mp3",
+    "title": "winter-370938",
+    "family": "fire"
+  },
+  {
+    "sha256": "1b865f4c06b59a6db2d8168dd0033fefaeb5310b84a085e08f71771dde12023b",
+    "r2_key": "asset-library/raw/sha256/1b/1b865f4c06b59a6db2d8168dd0033fefaeb5310b84a085e08f71771dde12023b.mp3",
+    "title": "winter-717579",
+    "family": "fire"
+  },
+  {
+    "sha256": "2bf40b5f3e820ce4d93d8572a088a7eda45dd78eee2856f83b4e5af116dbfb8c",
+    "r2_key": "asset-library/raw/sha256/2b/2bf40b5f3e820ce4d93d8572a088a7eda45dd78eee2856f83b4e5af116dbfb8c.mp3",
+    "title": "winter-536935",
+    "family": "fire"
+  },
+  {
+    "sha256": "9d48e18134021cf945ff5ccefea4fe44d6601ac064d0d8cc8796fdb0ed25977e",
+    "r2_key": "asset-library/raw/sha256/9d/9d48e18134021cf945ff5ccefea4fe44d6601ac064d0d8cc8796fdb0ed25977e.mp3",
+    "title": "winter-849567",
+    "family": "fire"
+  },
+  {
+    "sha256": "0564a8764fc831c8ed94c5f1c4b5e4eff32534781b766ad91e0f7254f3db10eb",
+    "r2_key": "asset-library/raw/sha256/05/0564a8764fc831c8ed94c5f1c4b5e4eff32534781b766ad91e0f7254f3db10eb.mp3",
+    "title": "winter-800660",
+    "family": "fire"
+  },
+  {
+    "sha256": "5b935cf8c87d74fb1c003a415c16c73822afad9d03b5987a0d573e43e3a5ddda",
+    "r2_key": "asset-library/raw/sha256/5b/5b935cf8c87d74fb1c003a415c16c73822afad9d03b5987a0d573e43e3a5ddda.mp3",
+    "title": "winter-637566",
+    "family": "winter-ambience"
+  },
+  {
+    "sha256": "32f41a04a3d937f59913d940a1642a4368ff83026a35ec514ee48d24d02755c3",
+    "r2_key": "asset-library/raw/sha256/32/32f41a04a3d937f59913d940a1642a4368ff83026a35ec514ee48d24d02755c3.mp3",
+    "title": "winter-673266",
+    "family": "winter-ambience"
+  },
+  {
+    "sha256": "7f40d0cd899c8a7a01814ae653bf339da8ac23d4dcfc3d597b789e9340decae3",
+    "r2_key": "asset-library/raw/sha256/7f/7f40d0cd899c8a7a01814ae653bf339da8ac23d4dcfc3d597b789e9340decae3.mp3",
+    "title": "winter-846910",
+    "family": "winter-ambience"
+  },
+  {
+    "sha256": "24c8a5925d6842d1b1e3d801d066a0000b640064cbd6b33e40a1010ba62bb5d3",
+    "r2_key": "asset-library/raw/sha256/24/24c8a5925d6842d1b1e3d801d066a0000b640064cbd6b33e40a1010ba62bb5d3.mp3",
+    "title": "winter-588401",
+    "family": "fire"
+  },
+  {
+    "sha256": "6a29ed9cffc8cd3a3b4917e0637000682980cc1de33181f677164fa2a891f10a",
+    "r2_key": "asset-library/raw/sha256/6a/6a29ed9cffc8cd3a3b4917e0637000682980cc1de33181f677164fa2a891f10a.mp3",
+    "title": "winter-676801",
+    "family": "winter-ambience"
+  },
+  {
+    "sha256": "039af049ffabed57dc500301ddc60fdafde0591fbf599591483300f4c03937b5",
+    "r2_key": "asset-library/raw/sha256/03/039af049ffabed57dc500301ddc60fdafde0591fbf599591483300f4c03937b5.mp3",
+    "title": "winter-614931",
+    "family": "winter-ambience"
+  },
+  {
+    "sha256": "9ffdaf893075943f38f2edee4903c12835f829860bffdb8cc7b7cc88beeb0537",
+    "r2_key": "asset-library/raw/sha256/9f/9ffdaf893075943f38f2edee4903c12835f829860bffdb8cc7b7cc88beeb0537.mp3",
+    "title": "winter-845502",
+    "family": "winter-ambience"
+  },
+  {
+    "sha256": "d78bea5c72d20168db6712f2dd760a36680170e5f7c72938d6f61efdf090e672",
+    "r2_key": "asset-library/raw/sha256/d7/d78bea5c72d20168db6712f2dd760a36680170e5f7c72938d6f61efdf090e672.mp3",
+    "title": "winter-574552",
+    "family": "winter-ambience"
+  },
+  {
+    "sha256": "11cc07266955c83953d9a511693e123e3de977e88eb10bc252a2e720bc0551ab",
+    "r2_key": "asset-library/raw/sha256/11/11cc07266955c83953d9a511693e123e3de977e88eb10bc252a2e720bc0551ab.mp3",
+    "title": "winter-792516",
+    "family": "winter-ambience"
+  },
+  {
+    "sha256": "373c706d11999fcabbfd9fb99628c6078e9fcfd31698daf4e4fca877bf2e81ac",
+    "r2_key": "asset-library/raw/sha256/37/373c706d11999fcabbfd9fb99628c6078e9fcfd31698daf4e4fca877bf2e81ac.mp3",
+    "title": "winter-547136",
+    "family": "snowmelt-water"
+  },
+  {
+    "sha256": "1e398f62be8c6f673700cbe012d837baf83118686dcde463fef86360068c9159",
+    "r2_key": "asset-library/raw/sha256/1e/1e398f62be8c6f673700cbe012d837baf83118686dcde463fef86360068c9159.mp3",
+    "title": "winter-519339",
+    "family": "snowmelt-water"
+  },
+  {
+    "sha256": "21707c00e369d14eb6cb9848cdaa011e41fc2afa010dd5dd938691184296dca2",
+    "r2_key": "asset-library/raw/sha256/21/21707c00e369d14eb6cb9848cdaa011e41fc2afa010dd5dd938691184296dca2.mp3",
+    "title": "winter-846045",
+    "family": "tree-detail"
+  },
+  {
+    "sha256": "6d87893cbfe1bb68ba65ed3982fea4aad3022c1e1aae36573054c26088618082",
+    "r2_key": "asset-library/raw/sha256/6d/6d87893cbfe1bb68ba65ed3982fea4aad3022c1e1aae36573054c26088618082.mp3",
+    "title": "winter-781681",
+    "family": "winter-wind"
+  },
+  {
+    "sha256": "9aa1102a71e57b397fe58b39870dd16c7f5af3911462e14f655d391d3dfd9eed",
+    "r2_key": "asset-library/raw/sha256/9a/9aa1102a71e57b397fe58b39870dd16c7f5af3911462e14f655d391d3dfd9eed.mp3",
+    "title": "winter-575245",
+    "family": "winter-wind"
+  },
+  {
+    "sha256": "b3d6da9376b1e40410cbe9175d49eeba14a0f4fea92dc75671b156d50921b90c",
+    "r2_key": "asset-library/raw/sha256/b3/b3d6da9376b1e40410cbe9175d49eeba14a0f4fea92dc75671b156d50921b90c.mp3",
+    "title": "winter-569538",
+    "family": "tent-fabric-foley"
+  },
+  {
+    "sha256": "9b624694a53af24ae5f57859596e623ef654ff068aed46113ba144830dd2fa47",
+    "r2_key": "asset-library/raw/sha256/9b/9b624694a53af24ae5f57859596e623ef654ff068aed46113ba144830dd2fa47.mp3",
+    "title": "winter-40699",
+    "family": "fire"
+  },
+  {
+    "sha256": "21d58a65a60a3da3246ebd27575adedda6285c1f20ce483d3417dda2235c76e4",
+    "r2_key": "asset-library/raw/sha256/21/21d58a65a60a3da3246ebd27575adedda6285c1f20ce483d3417dda2235c76e4.mp3",
+    "title": "winter-117504",
+    "family": "winter-wind"
+  },
+  {
+    "sha256": "79a2c6196f818ddf78509a395948dff0503ea760ee5a3e45334225cde0f307fe",
+    "r2_key": "asset-library/raw/sha256/79/79a2c6196f818ddf78509a395948dff0503ea760ee5a3e45334225cde0f307fe.mp3",
+    "title": "winter-767107",
+    "family": "fire"
+  }
+]
