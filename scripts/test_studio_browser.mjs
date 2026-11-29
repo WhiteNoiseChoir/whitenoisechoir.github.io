@@ -199,7 +199,7 @@ try {
   const publicPage=await context.newPage();
   await publicPage.goto(host+'/');
   assert.equal(await publicPage.locator('html').getAttribute('lang'),'en');
-  assert.equal(await publicPage.locator('h1').textContent(),'10-minute Sound Studio');
+  assert.equal(await publicPage.locator('h1').textContent(),'10-minute Nature Sound Studio');
   assert.equal(await publicPage.locator('#vault-form,#video-studio,#video-input,#render-video,#mux-video,#video-prompt').count(),0);
   assert.ok(await publicPage.locator('#render').isVisible());
   assert.equal(await publicPage.locator('#render').textContent(),'Create & download WAV');
