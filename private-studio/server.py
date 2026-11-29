@@ -72,9 +72,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control","private, no-store")
         self.send_header("X-Robots-Tag","noindex, nofollow")
         self.send_header("X-Content-Type-Options","nosniff")
-        self.send_header("X-Frame-Options","DENY")
+        self.send_header("X-Frame-Options","SAMEORIGIN" if self.authorized() else "DENY")
         self.send_header("Referrer-Policy","same-origin")
-        self.send_header("Content-Security-Policy","frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+        self.send_header("Content-Security-Policy",("frame-ancestors 'self'" if self.authorized() else "frame-ancestors 'none'")+"; base-uri 'self'; form-action 'self'")
     def respond(self,status,body=b"",typ="text/plain; charset=utf-8",extra=None):
         self.send_response(status);self.headers_common();self.send_header("Content-Type",typ)
         for k,v in (extra or {}).items():self.send_header(k,v)
@@ -173,7 +173,7 @@ class Handler(BaseHTTPRequestHandler):
                 body=body.replace(b"const media = 'https://media.whitenoisechoir.com/';",b"const media = location.origin + '/_media/';")
             body=body.replace(MEDIA_ORIGIN.encode()+b"/",b"/_media/")
             if f.suffix.lower()==".html":
-                logout=b'<form method="post" action="/logout" style="position:fixed;right:12px;bottom:12px;z-index:1000"><button type="submit" style="padding:8px 12px;border-radius:8px">Dang xuat</button></form>'
+                logout=b'<form method="post" action="/logout" style="position:fixed;right:12px;bottom:12px;z-index:1000"><button type="submit" style="padding:8px 12px;border-radius:8px">&#272;&#259;ng xu&#7845;t</button></form>'
                 body=body.replace(b"</body>",logout+b"</body>",1)
             self.respond(200,body,MIME.get(f.suffix.lower(),"application/octet-stream"));return
         size=f.stat().st_size
