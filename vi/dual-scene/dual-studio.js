@@ -51,7 +51,7 @@ function paint(){
   }
   if(state.A&&state.B){
     const total=state.A.duration+state.B.duration;
-    $('duration-status').textContent='Mixer A '+clock(state.A.duration)+' + Mixer B '+clock(state.B.duration)+' = '+clock(total)+' (không giới hạn 10 phút)';
+    $('duration-status').textContent='Bản phối A '+clock(state.A.duration)+' + Bản phối B '+clock(state.B.duration)+' = '+clock(total)+' (không giới hạn 10 phút)';
   }
 }
 async function getStatuses(){return Promise.all([request('A','status'),request('B','status')]);}
@@ -65,7 +65,7 @@ async function sync(id,info){
     if(ticket!==tickets[id])return;
     if(current.videoName!==info.videoName||Math.abs(current.videoRawDuration-raw)>.01)throw Error('Clip '+id+' đã đổi trong lúc đọc.');
     if(Math.abs(current.duration-raw)<.0001){
-      $('clip-sync-status').textContent='Video '+id+': '+round(raw)+'s. Mixer đã khớp, WAV còn hợp lệ nếu bản phối không đổi.';
+      $('clip-sync-status').textContent='Video '+id+': '+round(raw)+'s. Bản phối đã khớp, WAV còn hợp lệ nếu bản phối không đổi.';
       return;
     }
     await request(id,'set-duration',{seconds:raw});
@@ -114,7 +114,7 @@ async function showAudioSeam(){
   const label=$('audio-phase-status');
   if(result.issues.length){
     const first=result.issues[0];
-    label.textContent='Chưa liền pha: '+result.issues.length+' lớp âm. B offset '
+    label.textContent='Chưa liền pha: '+result.issues.length+' lớp âm. Độ lệch B '
       +round(first.actual)+'s, cần '+round(first.expected)+'s (A dài '+round(result.seconds)+'s). '
       +'Hãy bấm Căn pha âm A → B rồi xuất WAV B lại.';
   }else if(result.shared){
@@ -129,11 +129,11 @@ $('repair-audio-phase').onclick=async()=>{
   try{
     const audit=await inspectAudioSeam();
     if(!audit.issues.length){await showAudioSeam();return;}
-    if(!confirm('Chỉnh '+audit.issues.length+' offset trên Mixer B để âm nối tiếp từ A? WAV B cũ sẽ hết hiệu lực và phải xuất lại.'))return;
+    if(!confirm('Chỉnh '+audit.issues.length+' offset trên Bản phối B để âm nối tiếp từ A? WAV B cũ sẽ hết hiệu lực và phải xuất lại.'))return;
     const items=audit.issues.map(x=>({index:x.index,key:x.key,offset:x.expected}));
     const result=await request('B','sync-phase',{items});
     await showAudioSeam();
-    $('audio-phase-status').textContent='Đã căn pha '+result.updated+' lớp trên Mixer B. '
+    $('audio-phase-status').textContent='Đã căn pha '+result.updated+' lớp trên Bản phối B. '
       +'BẮT BUỘC xuất lại WAV B trước khi ghép.';
     await getStatuses();
   }catch(e){$('audio-phase-status').textContent='Không căn pha được: '+e.message;}
@@ -169,7 +169,7 @@ $('check-seams').onclick=async()=>{
     const [lastA,firstB,lastB]=await Promise.all([viewFrame(a.video,'end'),viewFrame(b.video,'start'),viewFrame(b.video,'end')]);
     for(const [id,frame] of [['exit-a',lastA],['start-b',firstB],['exit-b',lastB]])$(id).getContext('2d').putImageData(frame,0,0);
     const score=diff(lastA,firstB);
-    $('seam-status').textContent='Độ khác biệt frame cuối A / đầu B: '+score.toFixed(2)+'%. '+(score>6?'Cần kiểm tra chuyển cảnh.':'Kiểm tra thêm chuyển động thực tế.');
+    $('seam-status').textContent='Độ khác biệt khung hình cuối A / đầu B: '+score.toFixed(2)+'%. '+(score>6?'Cần kiểm tra chuyển cảnh.':'Kiểm tra thêm chuyển động thực tế.');
   }catch(e){$('seam-status').textContent=String(e.message||e);}
   finally{control.disabled=false;}
 };
