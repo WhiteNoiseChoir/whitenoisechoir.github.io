@@ -11,7 +11,7 @@ permissions:
 jobs:
   auth:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,3 +19,9 @@ jobs:
           python-version: '3.12'
       - run: python -m py_compile private-studio/server.py private-studio/test_auth.py
       - run: python private-studio/test_auth.py -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: if ! command -v google-chrome && ! command -v chromium; then npx playwright install chromium --with-deps; fi
+      - run: node private-studio/test_root_browser.mjs
