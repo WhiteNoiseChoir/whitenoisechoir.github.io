@@ -63,4 +63,24 @@ class PrivateStudioTest(unittest.TestCase):
         self.assertEqual(self.req("GET","/data/elite-studio-trial-v1.json",cookie=cookie)[0],401)
         for _ in range(10):self.assertEqual(self.req("POST","/login",{"username":"wrong","password":"wrong"})[0],401)
         self.assertEqual(self.req("POST","/login",data)[0],429)
+    def test_proxy_origin_allowlist(self):
+        import importlib.util
+        spec=importlib.util.spec_from_file_location("private_server",ROOT/"private-studio/server.py")
+        mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
+        from unittest.mock import patch
+        h=object.__new__(mod.Handler)
+        with patch.dict(os.environ,{"LOCAL_TEST":"0"}):
+            for origin,ok in [
+                ("https://private-studio-production-bc9e53a8.up.railway.app",True),
+                ("https://whitenoisechoir.com",True),
+                ("https://www.whitenoisechoir.com",True),
+                ("null",False),("",False),("https://example.invalid",False),
+                ("https://whitenoisechoir.com.example.invalid",False),
+                ("http://whitenoisechoir.com",False)]:
+                h.headers={"Origin":origin,"Host":"internal-proxy:8080","X-Forwarded-Host":"example.invalid"}
+                self.assertEqual(h.same_origin(),ok,origin)
+        self.start(True)
+        status,h,_=self.req("GET","/login")
+        self.assertEqual(status,200)
+        self.assertEqual(h["Referrer-Policy"],"same-origin")
 if __name__=="__main__":unittest.main()
