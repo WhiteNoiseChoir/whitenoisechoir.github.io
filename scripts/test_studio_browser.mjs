@@ -44,6 +44,13 @@ try {
   await page.goto(host+'/vi/#mix=cabin-rain-night-v3');
   await page.locator('#layer-count').waitFor();
   assert.equal(await page.locator('#layer-count').textContent(),'24 lớp');
+  await page.locator('#elite-trial-status').waitFor();
+  assert.equal(await page.locator('#library-group').inputValue(),'elite-trial');
+  assert.equal(await page.locator('#library-intent, .frequency-lab, .owner-ai-music-sync, .private-music-optin').count(),0);
+  assert.ok(await page.locator('#library-group option[value="music"], #library-group option[value="frequency"], #library-group option[value="noise"], #library-group option[value="transit"]').count()===0);
+  const pageEliteCount=await page.locator('#library-count').textContent();
+  assert.match(pageEliteCount,/^[1-9]\d*\/[1-9]\d*$/);
+  await page.locator('#library-group').selectOption('');
   assert.match(await page.locator('#library-count').textContent(), /^([1-9]\d*)\/\1$/);
   // Vertically drag track 12 into position 2 without modifying its sound,
   // offset, gain, pan, clip start, or any other track's parameters.
@@ -155,6 +162,8 @@ try {
   await page.locator('#clear').click();
   console.log('PASS project JSON download and import');
 
+  await page.locator('#elite-trial-status').waitFor();
+  await page.locator('#library-group').selectOption('');
   await page.locator('#library-query').fill('ocean waves');
   assert.ok(await page.getByRole('button',{name:'Thêm Sóng biển',exact:true}).count());
   await page.getByRole('button',{name:'Nghe thử Sóng biển',exact:true}).click();
@@ -202,6 +211,13 @@ try {
   await publicPage.goto(host+'/#mix='+encodeURIComponent(JSON.stringify({title:'Root 30m import',length:1800,tracks:[]})));
   assert.equal(await publicPage.locator('#seek').getAttribute('max'),'600');
   assert.equal(await publicPage.locator('#minutes').inputValue(),'10');
+  await publicPage.locator('#elite-trial-status').waitFor();
+  assert.equal(await publicPage.locator('#library-group').inputValue(),'elite-trial');
+  assert.equal(await publicPage.locator('#library-intent, .frequency-lab, .owner-ai-music-sync, .private-music-optin').count(),0);
+  assert.ok(await publicPage.locator('#library-group option[value="music"], #library-group option[value="frequency"], #library-group option[value="noise"], #library-group option[value="transit"]').count()===0);
+  const publicPageEliteCount=await publicPage.locator('#library-count').textContent();
+  assert.match(publicPageEliteCount,/^[1-9]\d*\/[1-9]\d*$/);
+  await publicPage.locator('#library-group').selectOption('');
   assert.match(await publicPage.locator('#library-count').textContent(), /^([1-9]\d*)\/\1$/);
   await publicPage.goto(host+'/vi/cabin-rain-night-v3/');
   assert.equal(await publicPage.locator('#layer-count').textContent(),'24 lớp');
