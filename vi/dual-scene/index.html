@@ -2,7 +2,7 @@
 <html lang="vi"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Dual Scene Studio · WhiteNoiseChoir</title>
+<title>Phòng phối hai cảnh · WhiteNoiseChoir</title>
 <style>
 :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark;background:#111820;color:#ecf3f5}
 *{box-sizing:border-box}body{margin:0}header{display:flex;gap:15px;align-items:center;justify-content:space-between;padding:15px max(20px,calc((100vw - 1550px)/2));background:#17222c;border-bottom:1px solid #38444a}
@@ -25,13 +25,13 @@ figcaption{font-size:.85rem;color:#c7d2d8;margin:5px 0}.help{font-size:.9rem;col
 @media(max-width:700px){main{padding:12px}iframe{height:920px}#seam-pictures{grid-template-columns:1fr}header{padding:12px}h1{font-size:1.05rem}}
 </style>
 </head><body>
-<header><h1>WhiteNoiseChoir · Dual Scene Studio</h1><a href="/vi/">Trở về Studio cũ</a></header>
+<header><h1>WhiteNoiseChoir · Phòng phối hai cảnh</h1><a href="/">Về phòng phối âm</a></header>
 <main>
-<p><strong>Chế độ thử nghiệm:</strong> Hai bộ phối âm độc lập. Tải video A, tải video B đã render sẵn ở ngoài, phối và xuất WAV tại từng mixer, rồi ghép ở bước 3. <strong>Không cần bấm nút Kéo dài video nền ở Mixer B.</strong> Chất lượng hình B được giữ nguyên nếu hai nguồn MP4 có cấu hình H.264 tương thích. Không tải file lên máy chủ.</p>
+<p><strong>Chế độ thử nghiệm:</strong> Hai bộ phối âm độc lập. Tải video A, tải video B đã render sẵn ở ngoài, phối và xuất WAV tại từng mixer, rồi ghép ở bước 3. <strong>Không cần bấm nút Kéo dài video nền ở Bản phối B.</strong> Chất lượng hình B được giữ nguyên nếu hai nguồn MP4 có cấu hình H.264 tương thích. Không tải file lên máy chủ.</p>
 <details class="card" open><summary class="card-top"><h2>A · Mở đầu — phát một lần</h2><small id="state-A">Đang tải…</small></summary>
-<iframe id="scene-A" title="Mixer cảnh A" src="/vi/?dual-scene=A" loading="eager" allow="autoplay"></iframe></details>
+<iframe id="scene-A" title="Bản phối cảnh A" src="/?dual-scene=A" loading="eager" allow="autoplay"></iframe></details>
 <details class="card" open><summary class="card-top"><h2>B · Video hoàn chỉnh — giữ nguyên, không lặp</h2><small id="state-B">Đang tải…</small></summary>
-<iframe id="scene-B" title="Mixer cảnh B" src="/vi/?dual-scene=B" loading="eager" allow="autoplay"></iframe></details>
+<iframe id="scene-B" title="Bản phối cảnh B" src="/?dual-scene=B" loading="eager" allow="autoplay"></iframe></details>
 <section class="card controls" aria-labelledby="join-title">
 <h2 id="join-title">3 · Kiểm tra và nối 2 video</h2>
 <p>Video A và B được giữ nguyên thời lượng thực tế: nếu A = 8 giây và B = 10 phút thì video thành phẩm = 10 phút 8 giây. <strong>Không cắt, không lặp và không kéo giãn B.</strong> Hệ thống cố gắng nối trực tiếp các gói H.264 (stream-copy, không render lại hình ảnh), đồng thời kết hợp hai WAV thành một AAC mới. Hai MP4 cần có cùng cấu hình H.264; nếu không, hệ thống báo rõ để chuẩn hóa nguồn ngoài.</p>
@@ -42,13 +42,13 @@ figcaption{font-size:.85rem;color:#c7d2d8;margin:5px 0}.help{font-size:.9rem;col
 
 <span id="duration-status" aria-live="polite">Đang chờ hai mixer.</span>
 </div>
-<p id="clip-sync-status" class="help" role="status" aria-live="polite">Chọn video trong từng mixer để tự đọc thời lượng thật. Mixer A = thời lượng MP4 A, Mixer B = thời lượng MP4 B. Tổng bằng A + B (không cố định 10 phút). Khi thay đổi timeline phải xuất WAV lại.</p>
+<p id="clip-sync-status" class="help" role="status" aria-live="polite">Chọn video trong từng mixer để tự đọc thời lượng thật. Bản phối A = thời lượng MP4 A, Bản phối B = thời lượng MP4 B. Tổng bằng A + B (không cố định 10 phút). Khi thay đổi timeline phải xuất WAV lại.</p>
 <div class="row"><button id="check-seams" class="secondary" type="button">Kiểm tra điểm nối A → B</button><span id="seam-status" aria-live="polite"></span></div>
 <div class="row">
 <button id="check-audio-phase" class="secondary" type="button">Kiểm tra pha piano / sóng / lửa</button>
 <button id="repair-audio-phase" class="secondary" type="button">Căn pha âm A → B</button>
 </div>
-<p id="audio-phase-status" class="help" role="status" aria-live="polite">Nếu A dài hơn thời lượng thiết kế ban đầu, các offset trong Mixer B phải được cập nhật theo thời lượng thực tế rồi xuất lại WAV B. Chức năng này chỉ điều chỉnh các lớp âm giống nhau, không thay đổi video.</p>
+<p id="audio-phase-status" class="help" role="status" aria-live="polite">Nếu A dài hơn thời lượng thiết kế ban đầu, các offset trong Bản phối B phải được cập nhật theo thời lượng thực tế rồi xuất lại WAV B. Chức năng này chỉ điều chỉnh các lớp âm giống nhau, không thay đổi video.</p>
 <div id="seam-pictures">
 <figure><canvas id="exit-a" width="320" height="180"></canvas><figcaption>Frame cuối phân cảnh A</figcaption></figure>
 <figure><canvas id="start-b" width="320" height="180"></canvas><figcaption>Frame đầu phân cảnh B</figcaption></figure>
