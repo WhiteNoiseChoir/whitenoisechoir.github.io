@@ -268,7 +268,7 @@ function renderLibrary() {
   const words = query.split(/\s+/).filter(Boolean);
   const group = $('library-group').value;
   const matches = catalog.map((entry, i) => ({...entry, i}))
-    .filter(entry=>!assets[entry.i].pending && (!group||group===entry.group)
+    .filter(entry=>!assets[entry.i].pending && (!group||(group==='elite-trial'?assets[entry.i].eliteTrial===true:group===entry.group))
       && matchesIntent(assets[entry.i],libraryIntent,libraryMode) && words.every(word=>entry.text.includes(word)));
   if (query) {
     const rank = entry => {
@@ -292,6 +292,7 @@ function renderLibrary() {
     const item = node('div', '', 'library-item');
     const name = node('div');
     name.append(node('strong', asset.name), node('small', studioGroups[category] + ' · ' + durationText(asset.duration)));
+    if (asset.eliteTrial) name.append(node('small', studioEnglish ? 'Elite · technical pass · audition' : 'Elite · đạt kỹ thuật · phối thử'));
     // Source attribution remains visible in the public Studio for CC BY audio.
     // A license declaration is not listening QA or YouTube release clearance.
     if (asset.license) {
@@ -952,6 +953,10 @@ for (const [key, title] of Object.entries(studioGroups)) {
   const option = node('option', title);
   option.value = key;
   $('library-group').append(option);
+}
+if (assets.some(a=>a.eliteTrial && !a.pending)) {
+  const option=node('option',studioEnglish?'Elite · Audition':'Elite · Kho tinh hoa (phối thử)');
+  option.value='elite-trial';$('library-group').append(option);
 }
 $('library-group').value=current;
 }
