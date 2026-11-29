@@ -1,3 +1,8 @@
+// Nature production workspace: keep legacy engine/IDs intact, simplify the two main Studio pages.
+const natureStudioMode = /^\/(?:index\.html|vi\/?(?:index\.html)?)?$/.test(location.pathname);
+const natureStudioGroups = new Set(['rain','water','wildlife','fire','wind']);
+let eliteDefaultApplied=false, natureGroupManuallySelected=false;
+const natureVisible = (asset, group) => !natureStudioMode || (!asset.synthetic && !asset.privateMusic && (asset.eliteTrial===true || natureStudioGroups.has(group)));
 const studioGroups = {
   rain: tr('Mưa & sấm'),
   water: tr('Nước & đại dương'),
@@ -268,7 +273,7 @@ function renderLibrary() {
   const words = query.split(/\s+/).filter(Boolean);
   const group = $('library-group').value;
   const matches = catalog.map((entry, i) => ({...entry, i}))
-    .filter(entry=>!assets[entry.i].pending && (!group||(group==='elite-trial'?assets[entry.i].eliteTrial===true:group===entry.group))
+    .filter(entry=>!assets[entry.i].pending && natureVisible(assets[entry.i],entry.group) && (!group||(group==='elite-trial'?assets[entry.i].eliteTrial===true:group===entry.group))
       && matchesIntent(assets[entry.i],libraryIntent,libraryMode) && words.every(word=>entry.text.includes(word)));
   if (query) {
     const rank = entry => {
@@ -279,7 +284,7 @@ function renderLibrary() {
     };
     matches.sort((a, b) => rank(a) - rank(b));
   }
-  const available = assets.filter(asset=>!asset.pending).length;
+  const available = assets.filter((asset,i)=>!asset.pending && natureVisible(asset,catalog[i]?.group)).length;
   $('library-count').textContent = matches.length.toLocaleString(document.documentElement.lang) + '/' + available.toLocaleString(document.documentElement.lang);
   $('library-more').hidden = matches.length <= libraryPage * libraryPageSize;
   $('library').replaceChildren();
@@ -862,11 +867,12 @@ $('open-project').onchange = async () => {
       : tr('Đã mở dự án với định danh nguồn ổn định.');
     input.closest('details').open = false;
   } catch {
-    $('status').textContent = tr('Tệp dự án không hợp lệ hoặc chứa nguồn âm thanh chưa có trong thư viện. Nếu là nhạc AI riêng tư, hãy đăng nhập Music Gateway rồi nhấn Đồng bộ nhạc AI.');
+    $('status').textContent = natureStudioMode ? (studioEnglish?'Invalid project or missing sound source.':'Tệp dự án không hợp lệ hoặc thiếu nguồn âm thanh.') : tr('Tệp dự án không hợp lệ hoặc chứa nguồn âm thanh chưa có trong thư viện. Nếu là nhạc AI riêng tư, hãy đăng nhập Music Gateway rồi nhấn Đồng bộ nhạc AI.');
   }
 };
 // Intent-aware discovery is a local catalog filter; the private metadata index is not exposed here.
 (function setupIntentAudioControls(){
+  if (natureStudioMode) return;
   const group=$('library-group');
   const container=node('div','','intent-controls');
   const label=node('label',studioEnglish?'Listening intent':'Mục đích nghe');
@@ -942,23 +948,29 @@ $('open-project').onchange = async () => {
   toggleBaby();
 })();
 
-$('library-query').oninput = $('library-group').onchange = () => {libraryPage=1;renderLibrary();};
+$('library-query').oninput = () => {libraryPage=1;renderLibrary();};
+$('library-group').onchange = () => {natureGroupManuallySelected=true;libraryPage=1;renderLibrary();};
 $('library-more').onclick=()=>{libraryPage++;renderLibrary();};
 $('library-audio').onended = stopPreview;
 function refreshLibraryGroups(){
 const current=$('library-group').value;
 $('library-group').replaceChildren($('library-group').options[0]);
 for (const [key, title] of Object.entries(studioGroups)) {
-  if (!catalog.some(item => item.group === key)) continue;
+  if (natureStudioMode && !natureStudioGroups.has(key)) continue;
+  if (!catalog.some((item,i) => item.group === key && natureVisible(assets[i],item.group))) continue;
   const option = node('option', title);
   option.value = key;
   $('library-group').append(option);
 }
 if (assets.some(a=>a.eliteTrial && !a.pending)) {
   const option=node('option',studioEnglish?'Elite · Audition':'Elite · Kho tinh hoa (phối thử)');
-  option.value='elite-trial';$('library-group').append(option);
+  option.value='elite-trial';
+  if(natureStudioMode) $('library-group').insertBefore(option,$('library-group').options[1]||null);
+  else $('library-group').append(option);
 }
-$('library-group').value=current;
+if(natureStudioMode && !eliteDefaultApplied && !natureGroupManuallySelected && assets.some(a=>a.eliteTrial&&!a.pending)) {
+  $('library-group').value='elite-trial';eliteDefaultApplied=true;libraryPage=1;
+} else $('library-group').value=current;
 }
 refreshLibraryGroups();
 window.addEventListener('hashchange', () => {
@@ -989,6 +1001,7 @@ render();
 // No cross-site request is made until the owner clicks the import button.
 // The Nature catalog, existing mixer and all production URLs remain unchanged.
 (function setupPrivateMusicAudition() {
+  if(natureStudioMode) return;
   const enabled = !studioEnglish && location.pathname.replace(/\/+$/, '') === '/vi' &&
     new URLSearchParams(location.search).get('private-music') === '1';
   if (!enabled) return;
@@ -1028,6 +1041,7 @@ render();
 // Owner Music is not published: the only sound bytes are served through
 // authenticated Cloudflare Access. This control cannot circumvent Access.
 (function setupOwnerAIMusic(){
+  if(natureStudioMode) return;
   if(studioEnglish || location.pathname.replace(/\/+$/,"")!=="/vi")return;
   const holder=document.createElement("section");
   holder.className="owner-ai-music-sync";
