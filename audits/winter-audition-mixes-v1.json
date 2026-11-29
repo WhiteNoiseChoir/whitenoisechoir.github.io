@@ -1,0 +1,292 @@
+{
+  "date": "2026-11-29",
+  "status": "STATIC_VALIDATED_DRAFT_NOT_STUDIO_REGISTERED",
+  "projects": [
+    {
+      "slug": "winter-quiet-shelter-v1",
+      "project": {
+        "title": "Winter Quiet Shelter – Audition V1",
+        "length": 600,
+        "master": 0.95,
+        "tracks": [
+          {
+            "label": "Lửa trú ẩn A",
+            "assetRef": "r2-571aed9c9284356ffb975c37374390756dfc0c024ecc75ad568b6f81f04c0708",
+            "start": 0,
+            "duration": 330,
+            "gain": 0.86,
+            "loop": false,
+            "mute": false,
+            "fadeIn": 2,
+            "fadeOut": 20,
+            "pan": 0,
+            "lowpass": 6500,
+            "offset": 12
+          },
+          {
+            "label": "Lửa trú ẩn B",
+            "assetRef": "r2-571aed9c9284356ffb975c37374390756dfc0c024ecc75ad568b6f81f04c0708",
+            "start": 310,
+            "duration": 290,
+            "gain": 0.86,
+            "loop": false,
+            "mute": false,
+            "fadeIn": 20,
+            "fadeOut": 2,
+            "pan": 0,
+            "lowpass": 6500,
+            "offset": 52
+          },
+          {
+            "label": "Tuyết yên tĩnh",
+            "assetRef": "r2-214be291801fea86e9fa0c5fbe7bfa6c8b5d4fa88820664222784893a0cf3b1a",
+            "start": 0,
+            "duration": 600,
+            "gain": 0.78,
+            "loop": false,
+            "mute": false,
+            "fadeIn": 2,
+            "fadeOut": 2,
+            "pan": 0,
+            "lowpass": 4500,
+            "offset": 70
+          }
+        ]
+      },
+      "notes": "Indoor hearth source, sheltered concept; snow field contains crows per source description."
+    },
+    {
+      "slug": "winter-blizzard-campfire-v1",
+      "project": {
+        "title": "Winter Blizzard Campfire – Audition V1",
+        "length": 600,
+        "master": 0.95,
+        "tracks": [
+          {
+            "label": "Lửa trại A",
+            "assetRef": "r2-9b624694a53af24ae5f57859596e623ef654ff068aed46113ba144830dd2fa47",
+            "start": 0,
+            "duration": 210,
+            "gain": 0.68,
+            "loop": false,
+            "mute": false,
+            "fadeIn": 2,
+            "fadeOut": 18,
+            "pan": 0,
+            "lowpass": 7000,
+            "offset": 8
+          },
+          {
+            "label": "Lửa trại B",
+            "assetRef": "r2-9b624694a53af24ae5f57859596e623ef654ff068aed46113ba144830dd2fa47",
+            "start": 192,
+            "duration": 218,
+            "gain": 0.68,
+            "loop": false,
+            "mute": false,
+            "fadeIn": 18,
+            "fadeOut": 18,
+            "pan": 0,
+            "lowpass": 7000,
+            "offset": 14
+          },
+          {
+            "label": "Lửa trại C",
+            "assetRef": "r2-9b624694a53af24ae5f57859596e623ef654ff068aed46113ba144830dd2fa47",
+            "start": 392,
+            "duration": 208,
+            "gain": 0.68,
+            "loop": false,
+            "mute": false,
+            "fadeIn": 18,
+            "fadeOut": 2,
+            "pan": 0,
+            "lowpass": 7000,
+            "offset": 22
+          },
+          {
+            "label": "Gió bão tuyết A",
+            "assetRef": "r2-11cc07266955c83953d9a511693e123e3de977e88eb10bc252a2e720bc0551ab",
+            "start": 0,
+            "duration": 320,
+            "gain": 0.28,
+            "loop": false,
+            "mute": false,
+            "fadeIn": 2,
+            "fadeOut": 22,
+            "pan": 0,
+            "lowpass": 4200,
+            "offset": 14
+          },
+          {
+            "label": "Gió bão tuyết B",
+            "assetRef": "r2-11cc07266955c83953d9a511693e123e3de977e88eb10bc252a2e720bc0551ab",
+            "start": 298,
+            "duration": 302,
+            "gain": 0.28,
+            "loop": false,
+            "mute": false,
+            "fadeIn": 22,
+            "fadeOut": 2,
+            "pan": 0,
+            "lowpass": 4200,
+            "offset": 45
+          },
+          {
+            "label": "Rừng gió xa A",
+            "assetRef": "r2-d7b11abe77520f55268b26d02ba8ecedb7a403f0f2dbb939717c201c06586515",
+            "start": 0,
+            "duration": 380,
+            "gain": 0.38,
+            "loop": false,
+            "mute": false,
+            "fadeIn": 2,
+            "fadeOut": 28,
+            "pan": 0,
+            "lowpass": 3200,
+            "offset": 25
+          },
+          {
+            "label": "Rừng gió xa B",
+            "assetRef": "r2-d7b11abe77520f55268b26d02ba8ecedb7a403f0f2dbb939717c201c06586515",
+            "start": 352,
+            "duration": 248,
+            "gain": 0.38,
+            "loop": false,
+            "mute": false,
+            "fadeIn": 28,
+            "fadeOut": 2,
+            "pan": 0,
+            "lowpass": 3200,
+            "offset": 80
+          }
+        ]
+      },
+      "notes": "Vermont fire season unspecified; verify wildlife. Wind source layers may mask or reinforce each other; evaluate."
+    },
+    {
+      "slug": "winter-snowmelt-creek-v1",
+      "project": {
+        "title": "Winter Snowmelt Creek Campfire – Audition V1",
+        "length": 600,
+        "master": 0.95,
+        "tracks": [
+          {
+            "label": "Lửa trại A",
+            "assetRef": "r2-9b624694a53af24ae5f57859596e623ef654ff068aed46113ba144830dd2fa47",
+            "start": 0,
+            "duration": 210,
+            "gain": 0.48,
+            "loop": false,
+            "mute": false,
+            "fadeIn": 2,
+            "fadeOut": 18,
+            "pan": 0,
+            "lowpass": 7000,
+            "offset": 8
+          },
+          {
+            "label": "Lửa trại B",
+            "assetRef": "r2-9b624694a53af24ae5f57859596e623ef654ff068aed46113ba144830dd2fa47",
+            "start": 192,
+            "duration": 218,
+            "gain": 0.48,
+            "loop": false,
+            "mute": false,
+            "fadeIn": 18,
+            "fadeOut": 18,
+            "pan": 0,
+            "lowpass": 7000,
+            "offset": 14
+          },
+          {
+            "label": "Lửa trại C",
+            "assetRef": "r2-9b624694a53af24ae5f57859596e623ef654ff068aed46113ba144830dd2fa47",
+            "start": 392,
+            "duration": 208,
+            "gain": 0.48,
+            "loop": false,
+            "mute": false,
+            "fadeIn": 18,
+            "fadeOut": 2,
+            "pan": 0,
+            "lowpass": 7000,
+            "offset": 22
+          },
+          {
+            "label": "Suối tuyết tan và gió",
+            "assetRef": "r2-5bbd3a7e6600d94bbd3a21a01399ce66e46d1dd78043b820f4d40c25e40fcafb",
+            "start": 0,
+            "duration": 600,
+            "gain": 0.94,
+            "loop": false,
+            "mute": false,
+            "fadeIn": 2,
+            "fadeOut": 2,
+            "pan": 0,
+            "lowpass": 6500,
+            "offset": 60
+          }
+        ]
+      },
+      "notes": "Existing wind in creek recording; do not double wind. Check birds and loop seam."
+    }
+  ],
+  "assets": [
+    {
+      "id": "r2-571aed9c9284356ffb975c37374390756dfc0c024ecc75ad568b6f81f04c0708",
+      "key": "asset-library/raw/sha256/57/571aed9c9284356ffb975c37374390756dfc0c024ecc75ad568b6f81f04c0708.mp3",
+      "duration": 369.5,
+      "source": "https://freesound.org/people/petebuchwald/sounds/496130/",
+      "license": "CC0-1.0",
+      "sha256": "571aed9c9284356ffb975c37374390756dfc0c024ecc75ad568b6f81f04c0708",
+      "quality": "hq_preview_mp3"
+    },
+    {
+      "id": "r2-5bbd3a7e6600d94bbd3a21a01399ce66e46d1dd78043b820f4d40c25e40fcafb",
+      "key": "asset-library/raw/sha256/5b/5bbd3a7e6600d94bbd3a21a01399ce66e46d1dd78043b820f4d40c25e40fcafb.mp3",
+      "duration": 727.789,
+      "source": "https://freesound.org/people/morosopher/sounds/185987/",
+      "license": "CC0-1.0",
+      "sha256": "5bbd3a7e6600d94bbd3a21a01399ce66e46d1dd78043b820f4d40c25e40fcafb",
+      "quality": "hq_preview_mp3"
+    },
+    {
+      "id": "r2-d7b11abe77520f55268b26d02ba8ecedb7a403f0f2dbb939717c201c06586515",
+      "key": "asset-library/raw/sha256/d7/d7b11abe77520f55268b26d02ba8ecedb7a403f0f2dbb939717c201c06586515.mp3",
+      "duration": 445,
+      "source": "https://freesound.org/people/Jonas_Jocys/sounds/457534/",
+      "license": "CC0-1.0",
+      "sha256": "d7b11abe77520f55268b26d02ba8ecedb7a403f0f2dbb939717c201c06586515",
+      "quality": "hq_preview_mp3"
+    },
+    {
+      "id": "r2-214be291801fea86e9fa0c5fbe7bfa6c8b5d4fa88820664222784893a0cf3b1a",
+      "key": "asset-library/raw/sha256/21/214be291801fea86e9fa0c5fbe7bfa6c8b5d4fa88820664222784893a0cf3b1a.mp3",
+      "duration": 836.163,
+      "source": "https://freesound.org/people/shouya_trumpet/sounds/842985/",
+      "license": "CC0-1.0",
+      "sha256": "214be291801fea86e9fa0c5fbe7bfa6c8b5d4fa88820664222784893a0cf3b1a",
+      "quality": "hq_preview_mp3"
+    },
+    {
+      "id": "r2-11cc07266955c83953d9a511693e123e3de977e88eb10bc252a2e720bc0551ab",
+      "key": "asset-library/raw/sha256/11/11cc07266955c83953d9a511693e123e3de977e88eb10bc252a2e720bc0551ab.mp3",
+      "duration": 368,
+      "source": "https://freesound.org/people/codgold2/sounds/792516/",
+      "license": "CC0-1.0",
+      "sha256": "11cc07266955c83953d9a511693e123e3de977e88eb10bc252a2e720bc0551ab",
+      "quality": "hq_preview_mp3"
+    },
+    {
+      "id": "r2-9b624694a53af24ae5f57859596e623ef654ff068aed46113ba144830dd2fa47",
+      "key": "asset-library/raw/sha256/9b/9b624694a53af24ae5f57859596e623ef654ff068aed46113ba144830dd2fa47.mp3",
+      "duration": 236.203,
+      "source": "https://freesound.org/people/Spandau/sounds/40699/",
+      "license": "CC0-1.0",
+      "sha256": "9b624694a53af24ae5f57859596e623ef654ff068aed46113ba144830dd2fa47",
+      "quality": "hq_preview_mp3"
+    }
+  ],
+  "notes": "Actual R2 assetRefs, source duration and no-flag sampled QA checked. Gain is linear Studio scalar; preliminary balance informed by sampled RMS. No browser playback, listening or loop seam verified. All three have 600s duration, max 7 segments. Do not import into production without registration."
+}
