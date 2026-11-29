@@ -143,7 +143,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.authorized():self.redirect("/");return
             self.respond(200 if READY else 503,login_page(configured=READY),"text/html; charset=utf-8");return
         if not self.authorized():
-            if p=="/" or p.endswith("/") or p.endswith(".html"):self.redirect("/login")
+            if p=="/" or p.endswith("/") or p.endswith(".html") or "." not in p.rsplit("/",1)[-1]:self.redirect("/login")
             else:self.respond(401,b"Authentication required")
             return
         if p.startswith("/_media/"):
@@ -151,12 +151,19 @@ class Handler(BaseHTTPRequestHandler):
         if "\\" in p or "\x00" in p or any(x in {".",".."} for x in p.split("/")):self.respond(404);return
         relative=p.lstrip("/")
         if not relative or p.endswith("/"):relative+="index.html"
-        elif "." not in relative.rsplit("/",1)[-1]:relative+="/index.html"
+        elif "." not in relative.rsplit("/",1)[-1]:
+            if allowed_file(relative+"/index.html"):
+                self.redirect("/"+relative+"/");return
+            relative+="/index.html"
         f=allowed_file(relative)
         if not f:self.respond(404,b"Not found");return
         # Same-origin media route avoids preview-host CORS failures; fixed upstream and strict key patterns.
         if f.suffix.lower() in {".html",".js",".mjs",".json"}:
-            body=f.read_bytes().replace(MEDIA_ORIGIN.encode()+b"/",b"/_media/")
+            body=f.read_bytes()
+            # The engine uses new URL(media) for diagnostics, so keep its base absolute.
+            if f.name=="studio-engine.js":
+                body=body.replace(b"const media = 'https://media.whitenoisechoir.com/';",b"const media = location.origin + '/_media/';")
+            body=body.replace(MEDIA_ORIGIN.encode()+b"/",b"/_media/")
             if f.suffix.lower()==".html":
                 logout=b'<form method="post" action="/logout" style="position:fixed;right:12px;bottom:12px;z-index:1000"><button type="submit" style="padding:8px 12px;border-radius:8px">Dang xuat</button></form>'
                 body=body.replace(b"</body>",logout+b"</body>",1)
