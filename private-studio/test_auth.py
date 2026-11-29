@@ -29,7 +29,7 @@ class PrivateStudioTest(unittest.TestCase):
         if method=="POST":
             headers["Origin"]="http://"+self.host if origin else "https://example.invalid"
             headers["Content-Type"]="application/x-www-form-urlencoded"
-        c=http.client.HTTPConnection("127.0.0.1",self.port,timeout=10)
+        c=http.client.HTTPConnection("127.0.0.1",self.port,timeout=75)
         try:
             c.request(method,path,urlencode(form or {}) if method=="POST" else None,headers)
             r=c.getresponse();return r.status,dict(r.getheaders()),r.read()
@@ -83,4 +83,37 @@ class PrivateStudioTest(unittest.TestCase):
         status,h,_=self.req("GET","/login")
         self.assertEqual(status,200)
         self.assertEqual(h["Referrer-Policy"],"same-origin")
+    def test_chunked_catalog_and_audio(self):
+        import importlib.util,io
+        from unittest.mock import patch,Mock
+        spec=importlib.util.spec_from_file_location("private_media_server",ROOT/"private-studio/server.py")
+        mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
+        class Upstream(io.BytesIO):
+            status=200
+            def __init__(self,data,headers):
+                super().__init__(data);self.headers=headers
+        h=object.__new__(mod.Handler)
+        h.headers={};h.command="GET";h.respond=Mock()
+        body=b'{"schema":"wnc_public_studio_catalog_v1","version":1,"rows":[]}'
+        with patch.object(mod.OPENER,"open",return_value=Upstream(body,{"Content-Type":"application/json"})):
+            h.media("studio-public-catalog/v1.json")
+        h.respond.assert_called_once_with(200,body,"application/json",{})
+        h.send_response=Mock();h.headers_common=Mock();h.send_header=Mock();h.end_headers=Mock();h.wfile=io.BytesIO()
+        with patch.object(mod.OPENER,"open",return_value=Upstream(b"audio-test",{"Content-Type":"audio/mpeg"})):
+            h.media("audio/forest-stream-real.mp3")
+        self.assertEqual(h.wfile.getvalue(),b"audio-test")
+        self.assertTrue(h.close_connection)
+        h.send_header.assert_any_call("Connection","close")
+    def test_live_catalog_through_authenticated_proxy(self):
+        import json
+        self.start(True)
+        status,h,_=self.req("POST","/login",{"username":"test-owner","password":self.password})
+        self.assertEqual(status,303)
+        cookie=h["Set-Cookie"].split(";",1)[0]
+        status,h,body=self.req("GET","/_media/studio-public-catalog/v1.json",cookie=cookie)
+        self.assertEqual(status,200)
+        data=json.loads(body)
+        self.assertEqual(data["schema"],"wnc_public_studio_catalog_v1")
+        self.assertGreaterEqual(len(data["rows"]),1000)
+        print("AUTHENTICATED_CATALOG_ROWS",len(data["rows"]))
 if __name__=="__main__":unittest.main()
