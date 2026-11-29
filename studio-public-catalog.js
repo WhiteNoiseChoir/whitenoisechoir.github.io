@@ -5,7 +5,7 @@
   const endpoint = 'https://media.whitenoisechoir.com/studio-public-catalog/v1.json';
   const status = document.getElementById('public-catalog-status');
   const eliteEndpoint = '/data/elite-studio-trial-v1.json';
-  const eliteDenied = new Set(['r2-d8d86d8fae649e7b7938d73134b0b77592e64bc33ab258a922c50f702def8c63']);
+  const eliteDenied = new Set(['r2-d8c86d8fae649e7b7938d73134b0b77592e64bc33ab258a922c50f702def8c63']);
   const sha = /^r2-[0-9a-f]{64}$/;
   const key = /^asset-library\/(?:commons|raw|kenney|cc0-github-mirror)\/sha256\/[0-9a-f]{2}\/[0-9a-f]{64}\.(?:wav|mp3|m4a|aac|flac|ogg|oga|opus|webm|mp4)$/i;
   const licenses = new Set(['CC0', 'CC0-1.0', 'PUBLIC DOMAIN', 'PUBLIC-DOMAIN', 'CC-BY-3.0', 'CC-BY-4.0']);
