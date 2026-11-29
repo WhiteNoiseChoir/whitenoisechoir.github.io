@@ -624,7 +624,7 @@ function renderInspector() {
     const info=node('p','', 'source-playable-duration');
     const origin=decodedSourceDurations.has(track.asset)
       ? (studioEnglish?'decoded audio':'âm thanh đã giải mã')
-      : (asset.studioLoopKey ? (studioEnglish?'Studio proxy':'bản preview Studio') : (studioEnglish?'catalog estimate':'ước tính từ catalog'));
+      : (asset.studioLoopKey ? (studioEnglish?'Studio proxy':'bản nghe thử Studio') : (studioEnglish?'catalog estimate':'ước tính từ danh mục'));
     info.textContent=studioEnglish
       ? 'Actual Studio source: '+playable.toFixed(1)+'s ('+origin+'); catalog: '+Number(asset.duration||0).toFixed(1)+'s.'
       : 'Nguồn thực tế Studio dùng: '+playable.toFixed(1)+' giây ('+origin+'); catalog: '+Number(asset.duration||0).toFixed(1)+' giây.';
@@ -649,15 +649,15 @@ function renderInspector() {
   mute.setAttribute('aria-pressed', track.mute);
   const loop = button(tr('Lặp'), () => change(() => { track.loop = !track.loop; }));
   loop.setAttribute('aria-pressed', track.loop);
-  const solo = button('Solo', () => {
+  const solo = button(studioEnglish?'Solo':'Nghe riêng', () => {
     const resume = playing || loading;
     stop();
     soloTrack = soloTrack === track ? null : track;
     render();
     if (resume) play();
-  }, tr('Solo để nghe thử'));
+  }, (studioEnglish?'Solo for preview':'Nghe riêng lớp này'));
   solo.setAttribute('aria-pressed', soloTrack === track);
-  solo.title = tr('Solo chỉ áp dụng khi nghe thử');
+  solo.title = (studioEnglish?'Solo only affects preview playback':'Nghe riêng chỉ áp dụng khi nghe thử');
   const duplicate = button(tr('Nhân bản'), () => {
     if (mix.tracks.length >= 32) { $('status').textContent = tr('Mỗi bản phối có tối đa 32 lớp.'); return; }
     change(() => { mix.tracks.splice(selected + 1, 0, structuredClone(track)); selected++; });
@@ -682,11 +682,11 @@ function renderInspector() {
   addNumber(fields, tr('Âm lượng (%)'), track, 'gain', {min: 0, max: 100, step: 1, factor: 100, defaultValue: 0});
   addNumber(fields, tr('Bỏ đầu nguồn (giây)'), track, 'offset', {...seconds, max: Math.max(0, asset.duration - .01), placeholder: '0'});
   addNumber(fields, tr('Độ dài đoạn (giây)'), track, 'duration', {...seconds, min: .01, placeholder: tr('Tự động')});
-  addNumber(fields, tr('Fade in (giây)'), track, 'fadeIn', {...seconds, placeholder: '0'});
-  addNumber(fields, tr('Fade out (giây)'), track, 'fadeOut', {...seconds, placeholder: '0'});
+  addNumber(fields, (studioEnglish?'Fade in (seconds)':'Tăng âm dần (giây)'), track, 'fadeIn', {...seconds, placeholder: '0'});
+  addNumber(fields, (studioEnglish?'Fade out (seconds)':'Giảm âm dần (giây)'), track, 'fadeOut', {...seconds, placeholder: '0'});
   const stereo = {min: -100, max: 100, step: 1, factor: 100, placeholder: '0'};
-  addNumber(fields, tr('Pan đầu (%)'), track, 'pan', stereo);
-  addNumber(fields, tr('Pan cuối (%)'), track, 'panEnd', {...stereo, placeholder: tr('Theo pan đầu')});
+  addNumber(fields, (studioEnglish?'Start pan (%)':'Vị trí trái/phải đầu (%)'), track, 'pan', stereo);
+  addNumber(fields, (studioEnglish?'End pan (%)':'Vị trí trái/phải cuối (%)'), track, 'panEnd', {...stereo, placeholder: (studioEnglish?'Match start pan':'Theo vị trí đầu')});
   addNumber(fields, tr('Cắt tần số thấp (Hz)'), track, 'highpass', {min: 20, max: 20000, step: 10, placeholder: tr('Tắt')});
   addNumber(fields, tr('Cắt tần số cao (Hz)'), track, 'lowpass', {min: 80, max: 20000, step: 10, placeholder: tr('Tắt')});
   if(asset.synthetic){
@@ -716,7 +716,7 @@ function renderInspector() {
     panel.append(node('p','Điều chỉnh lớp tổng hợp cục bộ. Không ghi file R2 và không bảo đảm tác dụng sinh lý.','hint muted'));
     fields.append(panel);
   }
-  fields.append(node('p', tr('Pan: −100 trái, 0 giữa, +100 phải. Solo chỉ dùng khi nghe thử. Fade tự giới hạn tối đa nửa độ dài lớp; gain không phải LUFS.'), 'hint muted'));
+  fields.append(node('p', (studioEnglish?'Pan: −100 left, 0 center, +100 right. Solo affects preview only. Fades are limited to half the clip length; gain is not LUFS.':'Vị trí âm: −100 trái, 0 giữa, +100 phải. Nghe riêng chỉ áp dụng khi nghe thử. Tăng/giảm âm dần tối đa nửa độ dài đoạn; hệ số âm lượng không phải LUFS.'), 'hint muted'));
   inspector.append(source, actions);
   if(earlyEndNotice) inspector.append(earlyEndNotice);
   inspector.append(fields);
@@ -795,7 +795,7 @@ function mountPublishedPicker(){
     const select=node('select');
     select.id='published-picker';
     select.setAttribute('aria-label',studioEnglish?'Open a published mix':'Mở bản phối đã công khai');
-    select.append(new Option(studioEnglish?'Choose a published mix':'Chọn bản đã Public',''));
+    select.append(new Option(studioEnglish?'Choose a published mix':'Chọn bản đã công khai',''));
     ready.forEach(r=>select.append(new Option(r.title,r.slug)));
     select.onchange=()=>{
       const slug=select.value;
