@@ -4,6 +4,8 @@
   'use strict';
   const endpoint = 'https://media.whitenoisechoir.com/studio-public-catalog/v1.json';
   const status = document.getElementById('public-catalog-status');
+  const eliteEndpoint = '/data/elite-studio-trial-v1.json';
+  const eliteDenied = new Set(['r2-d8d86d8fae649e7b7938d73134b0b77592e64bc33ab258a922c50f702def8c63']);
   const sha = /^r2-[0-9a-f]{64}$/;
   const key = /^asset-library\/(?:commons|raw|kenney|cc0-github-mirror)\/sha256\/[0-9a-f]{2}\/[0-9a-f]{64}\.(?:wav|mp3|m4a|aac|flac|ogg|oga|opus|webm|mp4)$/i;
   const licenses = new Set(['CC0', 'CC0-1.0', 'PUBLIC DOMAIN', 'PUBLIC-DOMAIN', 'CC-BY-3.0', 'CC-BY-4.0']);
@@ -28,6 +30,7 @@
     return 'other';
   };
   const validate = row => {
+    if (row && eliteDenied.has(row.id)) return null;
     if (row && (row.id === 'r2-c7f275e6d02069f8f45f20b6c5e5dfdaa3cfc1d908e8498da111f158a15bf74b' || String(row.source || '').replace(/\/$/, '') === 'https://www.inaturalist.org/observations/384097330')) return null;
     if (!row || !sha.test(row.id || '') || !key.test(row.key || '') ||
       row.id !== 'r2-' + rawDigest(row.key) || !clean(row.name) ||
@@ -93,5 +96,55 @@
         : 'Could not load the public catalog. Built-in audio still works. Try refreshing.');
     }
   }
-  load();
+  async function loadElite() {
+    try {
+      const response = await fetch(eliteEndpoint, {cache:'no-store', signal:AbortSignal.timeout(30000)});
+      if (!response.ok) throw Error('Elite HTTP '+response.status);
+      const data = await response.json();
+      if (data.schema !== 'wnc_elite_studio_trial_v1' || !Array.isArray(data.members) || !Array.isArray(data.fallback) || data.members.length > 2000) throw Error('Invalid Elite index');
+      const memberKeys = new Map(data.members.filter(row=>row && typeof row.key==='string').map(row=>[row.key,row]));
+      const byKey = new Map(assets.filter(a=>!a.pending && a.key).map(a=>[a.key,a]));
+      const fallbackGroup = {water:'water',fire:'fire',insects:'wildlife',night_birds:'wildlife',amphibians:'wildlife',other_wildlife:'wildlife',weather:'rain',wind:'wind',soundscapes:'other'};
+      for (const row of data.fallback) {
+        if (!memberKeys.has(row.key) || byKey.has(row.key)) continue;
+        const asset = validate(row);
+        if (!asset || !/^(CC0(?:-1\.0)?|PUBLIC DOMAIN)$/i.test(asset.license)) continue;
+        asset.group = fallbackGroup[memberKeys.get(row.key).group] || 'other';
+        const i = rawAssetIndex.get(asset.id);
+        if (i !== undefined) {
+          if (!assets[i].pending) continue;
+          assets[i] = asset;
+        } else {
+          rawAssetIndex.set(asset.id,assets.length);
+          assets.push(asset);
+        }
+        byKey.set(asset.key,asset);
+      }
+      let ready = 0;
+      for (const member of data.members) {
+        const asset = byKey.get(member.key);
+        if (!asset || asset.pending || eliteDenied.has(member.id)) continue;
+        asset.eliteTrial = true;
+        asset.aliases = [asset.aliases, 'elite tinh hoa technical pass listening pending', member.group].filter(Boolean).join(' ');
+        ready++;
+      }
+      rebuildCatalog();
+      refreshLibraryGroups();
+      renderLibrary();
+      render();
+      const msg = document.createElement('p');
+      msg.id = 'elite-trial-status';
+      msg.className = 'message';
+      msg.setAttribute('role','status');
+      msg.textContent = (studioEnglish ? 'Elite audition: ' : 'Elite phối thử: ') + ready + '/' + data.members.length + (studioEnglish ? ' sources available. Listening and release clearance pending.' : ' nguồn có thể gọi trong Studio. Chưa kiểm nghe và duyệt phát hành.');
+      const previous=document.getElementById('elite-trial-status');
+      if (previous) previous.replaceWith(msg); else status?.after(msg);
+      console.info('ELITE_STUDIO_TRIAL_READY', {ready, candidates:data.members.length});
+    } catch (error) {
+      console.warn('Elite audition index unavailable:', error);
+      const msg=document.createElement('p');msg.id='elite-trial-status';msg.className='message';msg.textContent=studioEnglish?'Elite index unavailable; normal catalog unaffected.':'Chưa tải được nhóm Elite; thư viện thường vẫn hoạt động.';
+      const old=document.getElementById('elite-trial-status');if(old)old.replaceWith(msg);else status?.after(msg);
+    }
+  }
+  load().then(loadElite);
 })();
