@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Single-owner private Studio. No public fallback or embedded credentials."""
-import hashlib, hmac, html, http.cookies, json, mimetypes, os, re, secrets, threading, time
+import hashlib, hmac, html, http.client, http.cookies, json, mimetypes, os, re, secrets, threading, time
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -185,25 +185,56 @@ class Handler(BaseHTTPRequestHandler):
                 while block:=src.read(65536):self.wfile.write(block)
     def media(self,key):
         if not MEDIA_PATH.fullmatch(key) or any(x in {".",".."} for x in key.split("/")):self.respond(404);return
-        headers={}
+        headers={"Accept-Encoding":"identity","User-Agent":"WhiteNoiseChoir-Studio/1.0"}
         range_header=self.headers.get("Range","")
         if range_header:
             if not re.fullmatch(r"bytes=(?:\d+-\d*|-\d+)",range_header):self.respond(416);return
             headers["Range"]=range_header
         try:
             upstream=OPENER.open(Request(MEDIA_ORIGIN+"/"+key,headers=headers,method=self.command),timeout=35)
-        except HTTPError as e:self.respond(e.code if e.code in {404,416} else 502);return
-        except (URLError,TimeoutError):self.respond(502);return
+        except HTTPError as e:
+            print("Media upstream HTTP",e.code,key,flush=True)
+            self.respond(e.code if e.code in {404,416} else 502);return
+        except (URLError,TimeoutError,OSError) as e:
+            print("Media upstream connection error",type(e).__name__,key,flush=True)
+            self.respond(502);return
         with upstream:
             length=upstream.headers.get("Content-Length")
-            if length is None or not length.isdigit():self.respond(502);return
+            length_known=bool(length and length.isdigit())
+            # R2/CDN can return chunked transfer without Content-Length.
+            # Buffer only the JSON catalog (bounded); audio stays streaming.
+            if key=="studio-public-catalog/v1.json" and self.command=="GET":
+                cap=64*1024*1024
+                typ=upstream.headers.get("Content-Type","")
+                if "application/json" not in typ.lower() or (length_known and int(length)>cap):
+                    print("Catalog unexpected content type or size",flush=True)
+                    self.respond(502);return
+                try:body=upstream.read(cap+1)
+                except (OSError,TimeoutError,http.client.HTTPException):
+                    print("Catalog upstream read failed",flush=True)
+                    self.respond(502);return
+                if len(body)>cap or (length_known and len(body)!=int(length)):
+                    print("Catalog upstream size mismatch",flush=True)
+                    self.respond(502);return
+                extra={}
+                if upstream.headers.get("Content-Encoding"):extra["Content-Encoding"]=upstream.headers["Content-Encoding"]
+                print("Catalog proxy OK",len(body),"upstream-length",length_known,flush=True)
+                self.respond(upstream.status,body,typ,extra);return
             self.send_response(upstream.status);self.headers_common()
-            for name in ("Content-Type","Content-Length","Content-Encoding","Content-Range","Accept-Ranges"):
+            for name in ("Content-Type","Content-Encoding","Content-Range","Accept-Ranges"):
                 value=upstream.headers.get(name)
                 if value:self.send_header(name,value)
+            if length_known:self.send_header("Content-Length",length)
+            else:
+                self.close_connection=True
+                self.send_header("Connection","close")
             self.end_headers()
             if self.command!="HEAD":
-                while block:=upstream.read(65536):self.wfile.write(block)
+                try:
+                    while block:=upstream.read(65536):self.wfile.write(block)
+                except (OSError,TimeoutError,http.client.HTTPException):
+                    self.close_connection=True
+                    print("Media stream interrupted",key,flush=True)
 
 if __name__=="__main__":
     print("Studio authentication configured:", READY, flush=True)
