@@ -52,8 +52,11 @@ class PrivateStudioTest(unittest.TestCase):
         status,h,_=self.req("POST","/login",data);self.assertEqual(status,303)
         cookie=h["Set-Cookie"];self.assertTrue(all(x in cookie for x in ["Secure","HttpOnly","SameSite=Strict","Path=/"]))
         cookie=cookie.split(";",1)[0]
-        status,h,body=self.req("GET","/",cookie=cookie);self.assertEqual(status,200);self.assertIn(b"Nature Sound Studio",body);self.assertEqual(h["Cache-Control"],"private, no-store")
-        self.assertEqual(self.req("GET","/vi/",cookie=cookie)[0],200)
+        status,h,body=self.req("GET","/",cookie=cookie);self.assertEqual(status,200);self.assertIn("Phòng phối âm thiên nhiên".encode(),body);self.assertIn(b'<html lang="vi">',body);self.assertEqual(h["X-Frame-Options"],"SAMEORIGIN");self.assertIn("frame-ancestors 'self'",h["Content-Security-Policy"]);self.assertEqual(h["Cache-Control"],"private, no-store")
+        for element in [b'id="video-input"',b'id="av-live-preview"',b'id="render-video"',b'id="mux-video"',b'id="open-project"',b'id="minutes"']:
+            self.assertIn(element,body)
+        status,h,vi=self.req("GET","/vi/",cookie=cookie);self.assertEqual(status,200);self.assertEqual(vi,body)
+        status,h,dual=self.req("GET","/vi/dual-scene/",cookie=cookie);self.assertEqual(status,200);self.assertIn(b'src="/?dual-scene=A"',dual);self.assertIn(b'src="/?dual-scene=B"',dual)
         status,h,body=self.req("GET","/studio-engine.js",cookie=cookie);self.assertEqual(status,200);self.assertIn(b"location.origin + '/_media/'",body)
         self.assertEqual(self.req("GET","/data/elite-studio-trial-v1.json",cookie=cookie)[0],200)
         for p in ["/private-studio/server.py","/.git/config","/Dockerfile","/AGENTS.md","/data/../private-studio/server.py","/_media/../private-studio/server.py"]:
@@ -83,6 +86,7 @@ class PrivateStudioTest(unittest.TestCase):
         status,h,_=self.req("GET","/login")
         self.assertEqual(status,200)
         self.assertEqual(h["Referrer-Policy"],"same-origin")
+        self.assertEqual(h["X-Frame-Options"],"DENY")
     def test_chunked_catalog_and_audio(self):
         import importlib.util,io
         from unittest.mock import patch,Mock
