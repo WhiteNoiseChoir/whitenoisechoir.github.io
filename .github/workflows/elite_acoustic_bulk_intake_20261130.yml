@@ -1,0 +1,148 @@
+name: Elite acoustic bulk intake 50 — 20261130
+on:
+  push:
+    branches: [research/elite-acoustic-intake-20261130]
+    paths: ['.github/workflows/elite_acoustic_bulk_intake_20261130.yml']
+permissions:
+  contents: read
+concurrency:
+  group: elite-acoustic-bulk-intake-20261130
+  cancel-in-progress: false
+jobs:
+  intake:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        batch: [1, 2, 3, 4, 5]
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_EC2_METADATA_DISABLED: 'true'
+      INTAKE_BATCH: ${{ matrix.batch }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install -q 'boto3>=1.36,<2'
+          if ! command -v ffmpeg || ! command -v ffprobe; then
+            sudo apt-get update -qq
+            sudo apt-get install -y ffmpeg
+          fi
+          command -v ffmpeg
+          command -v ffprobe
+      - name: Verify provider and append HQ audition candidates
+        run: |
+          python -u - <<'PY'
+          import boto3, hashlib, json, re, subprocess, tempfile, urllib.request, urllib.parse, os, concurrent.futures, math
+          from botocore.exceptions import ClientError
+          from botocore.config import Config
+          from pathlib import Path
+          sources=json.loads("{\"1\":[[\"Crackling Fire\",\"Sauron974\",204348,95.5,\"CC0-1.0\",\"fire\",\"R07/R11/R14/S01/S06/S14\"],[\"1.3. campfire.wav\",\"15GKovacovaJulie\",461083,null,\"CC0-1.0\",\"fire\",\"R07/R11/R14/S01/S06/S14\"],[\"1103campfire1.wav\",\"moxobna\",62487,null,\"CC0-1.0\",\"fire\",\"R07/R11/R14/S01/S06/S14\"],[\"creek 1.wav\",\"mrmayo\",74806,63.157,\"CC0-1.0\",\"water\",\"R02/R03/R04/R07/R08/R12\"],[\"Babbling Brook 99.flac\",\"Micstand433\",264583,91.527,\"CC0-1.0\",\"water\",\"R02/R03/R04/R07/R08/R12\"],[\"Forest stream\",\"gadesound\",653597,75.876,\"CC0-1.0\",\"water\",\"R02/R03/R04/R07/R08/R12\"],[\"Waterfall Saas-Fee Hannig Trickle 100710.wav\",\"LG\",102087,215.276,\"CC-BY-4.0\",\"water\",\"R02/R03/R04/R07/R08/R12\"],[\"WIND - 1\",\"SamuelGremaud\",547472,null,\"CC0-1.0\",\"wind\",\"R03/R11/S01/S04/S05/S12\"],[\"Wind through trees (loop)\",\"NomadApe\",444921,null,\"CC0-1.0\",\"wind\",\"R03/R11/S01/S04/S05/S12\"],[\"Forest at night.wav\",\"CHRISFOPFILMS\",346224,null,\"CC0-1.0\",\"soundscapes\",\"R01/R06/R09/S05/S12\"]],\"2\":[[\"R09-73-Campfire Crackle.wav\",\"craigsmith\",483315,null,\"CC0-1.0\",\"fire\",\"R07/R11/R14/S01/S06/S14\"],[\"Bonfire\",\"forfie\",364992,null,\"CC0-1.0\",\"fire\",\"R07/R11/R14/S01/S06/S14\"],[\"fire small campfire thin roasting sizzle under pot +deep air tone OR lowcut for sparkler.flac\",\"kyles\",637524,233.854,\"CC0-1.0\",\"fire\",\"R07/R11/R14/S01/S06/S14\"],[\"Gentle flowing water - Panther Creek.wav\",\"nvisiblesound\",510058,51.612,\"CC0-1.0\",\"water\",\"R02/R03/R04/R07/R08/R12\"],[\"Babbling Brook at Allegheny State Park\",\"lukiacostello\",446226,70.75,\"CC0-1.0\",\"water\",\"R02/R03/R04/R07/R08/R12\"],[\"Rocky Stream (calm)\",\"unfa\",201510,60.731,\"CC0-1.0\",\"water\",\"R02/R03/R04/R07/R08/R12\"],[\"RIO / RIVER 2\",\"alfrodou\",594157,482.482,\"CC-BY-4.0\",\"water\",\"R02/R03/R04/R07/R08/R12\"],[\"wind_forest_08_strong_l_01.wav\",\"teadrinker\",403051,null,\"CC0-1.0\",\"wind\",\"R03/R11/S01/S04/S05/S12\"],[\"AMB-Night,QuietForest,Tree,Creeks,Wind-Otepaa,Estonia-21Mar2021-2149H\",\"soundandmelodies\",776080,null,\"CC0-1.0\",\"soundscapes\",\"R01/R06/R09/S05/S12\"],[\"Forest ambience 3 (night at the pond)\",\"TheParappa\",560292,null,\"CC0-1.0\",\"soundscapes\",\"R01/R06/R09/S05/S12\"]],\"3\":[[\"Campfire.wav\",\"ecfike\",128704,49.081,\"CC0-1.0\",\"fire\",\"R07/R11/R14/S01/S06/S14\"],[\"2018 07 campfire.flac\",\"arseniiv\",459703,null,\"CC0-1.0\",\"fire\",\"R07/R11/R14/S01/S06/S14\"],[\"Campfire.mp3\",\"iliyabylich04\",651337,114.24,\"CC0-1.0\",\"fire\",\"R07/R11/R14/S01/S06/S14\"],[\"Gentle Relaxing Stream 2\",\"Geoff-Bremner-Audio\",697496,91.179,\"CC0-1.0\",\"water\",\"R02/R03/R04/R07/R08/R12\"],[\"small-forest-stream-in-mountains-surround-sound-front\",\"CRAFTCREST.com\",204904,390.439,\"CC-BY-4.0\",\"water\",\"R02/R03/R04/R07/R08/R12\"],[\"rocky-stream calm 141015-0441.wav\",\"klankbeeld\",579427,281.185,\"CC-BY-4.0\",\"water\",\"R02/R03/R04/R07/R08/R12\"],[\"WIND and FOREST\",\"malbeku\",735742,76.352,\"CC0-1.0\",\"wind\",\"R03/R11/S01/S04/S05/S12\"],[\"Wind Through Leaves\",\"craigsmith\",817192,null,\"CC0-1.0\",\"wind\",\"R03/R11/S01/S04/S05/S12\"],[\"AMB-Night,Forest,Silent-Alakarppa,Finland-10Nov2021-2352H\",\"soundandmelodies\",776095,null,\"CC0-1.0\",\"soundscapes\",\"R01/R06/R09/S05/S12\"],[\"Insects and frogs at night.wav\",\"nervousneal\",342191,null,\"CC0-1.0\",\"soundscapes\",\"R01/R06/R09/S05/S12\"]],\"4\":[[\"Fireplace (outdoor Munich campfire)\",\"myLoop\",852107,null,\"CC0-1.0\",\"fire\",\"R07/R11/R14/S01/S06/S14\"],[\"fire crackling loop.wav\",\"soundofsong\",650574,null,\"CC0-1.0\",\"fire\",\"R07/R11/R14/S01/S06/S14\"],[\"Feuer - Lagerfeuer 1.wav\",\"BockelSound\",488628,126.776,\"CC-BY-4.0\",\"fire\",\"R07/R11/R14/S01/S06/S14\"],[\"Exterior River Ambience\",\"steeltowngaming\",537759,77.144,\"CC0-1.0\",\"water\",\"R02/R03/R04/R07/R08/R12\"],[\"forest stream close recording\",\"odilonmarcenaro\",235943,60.091,\"CC-BY-4.0\",\"water\",\"R02/R03/R04/R07/R08/R12\"],[\"Flowing river Ambience.wav\",\"Jolindi\",654279,134.819,\"CC-BY-4.0\",\"water\",\"R02/R03/R04/R07/R08/R12\"],[\"Forest, close up of trees rustling in the wind.wav\",\"Anya_Media\",523389,null,\"CC0-1.0\",\"wind\",\"R03/R11/S01/S04/S05/S12\"],[\"Wind and Leaves.wav\",\"ecfike\",183496,null,\"CC0-1.0\",\"wind\",\"R03/R11/S01/S04/S05/S12\"],[\"Forest at Night Ambience\",\"timothyd4y\",587907,null,\"CC0-1.0\",\"soundscapes\",\"R01/R06/R09/S05/S12\"],[\"Night Frogs, Toads and Crickets at a Forest Pond - Trésor Nature Reserve, French Guiana\",\"felix.blume\",868745,null,\"CC0-1.0\",\"soundscapes\",\"R01/R06/R09/S05/S12\"]],\"5\":[[\"Bonfire 2\",\"Electroviolence\",234550,null,\"CC0-1.0\",\"fire\",\"R07/R11/R14/S01/S06/S14\"],[\"Fire Crackling\",\"hpnguyen52\",166258,null,\"CC0-1.0\",\"fire\",\"R07/R11/R14/S01/S06/S14\"],[\"Campfire On The Shores St. Marys River In Rural Michigan 5-27-23 11pm.wav\",\"Ambient-X\",688994,180,\"CC-BY-4.0\",\"fire\",\"R07/R11/R14/S01/S06/S14\"],[\"flowing water creek stream stereo.wav\",\"roisin.gleeson\",699127,42.381,\"CC0-1.0\",\"water\",\"R02/R03/R04/R07/R08/R12\"],[\"Forest Stream between Mekhanizatorov Settlement and Akhtyrka vilage, Moscow region. 11 Oct. 2021, 15.20.flac\",\"Halfofthesky\",610347,116.302,\"CC-BY-4.0\",\"water\",\"R02/R03/R04/R07/R08/R12\"],[\"Flowing river.\",\"Tom_Kaszuba\",660252,67.027,\"CC0-1.0\",\"water\",\"R02/R03/R04/R07/R08/R12\"],[\"windinleaves.wav\",\"klangfabrik\",159606,null,\"CC0-1.0\",\"wind\",\"R03/R11/S01/S04/S05/S12\"],[\"Autumn wind and dry leaves.wav\",\"Stek59\",457318,null,\"CC0-1.0\",\"wind\",\"R03/R11/S01/S04/S05/S12\"],[\"Forest Night Ambience - Stereo 48kHz 24bit - 2:20 - OWI\",\"neverak\",708611,null,\"CC0-1.0\",\"soundscapes\",\"R01/R06/R09/S05/S12\"],[\"Gentle waves on the lake\",\"Garuda1982\",757960,684.489,\"CC0-1.0\",\"lake\",\"R05\"]]}")[os.environ["INTAKE_BATCH"]]
+          bucket="whitenoisechoir-media"
+          s3=boto3.client("s3",endpoint_url="https://7483501ad8365fe26b0448b96b54fb9f.r2.cloudflarestorage.com",region_name="auto",config=Config(signature_version="s3v4",s3={"addressing_style":"path"},retries={"max_attempts":3},request_checksum_calculation="when_required",response_checksum_validation="when_required"))
+          def get(url,limit,hosts):
+              req=urllib.request.Request(url,headers={"User-Agent":"WhiteNoiseChoir/1.0 (licensed sound preservation)","Accept":"*/*"})
+              with urllib.request.urlopen(req,timeout=25) as r:
+                  if urllib.parse.urlparse(r.geturl()).hostname not in hosts: raise ValueError("unexpected host")
+                  raw=r.read(limit+1)
+                  if not 1000<=len(raw)<=limit: raise ValueError("invalid length")
+                  return raw
+          def put(key,body,ctype):
+              try:
+                  r=s3.get_object(Bucket=bucket,Key=key)
+                  old=r["Body"].read();r["Body"].close()
+                  if old!=body: raise ValueError("existing object differs; preserved")
+                  return "already_exists"
+              except ClientError as e:
+                  if str(e.response["Error"]["Code"]) not in ("404","NoSuchKey","NotFound"): raise
+              try:
+                  s3.put_object(Bucket=bucket,Key=key,Body=body,ContentType=ctype,CacheControl="public,max-age=31536000,immutable",IfNoneMatch="*")
+                  action="uploaded"
+              except ClientError as e:
+                  if str(e.response["Error"]["Code"]) not in ("412","PreconditionFailed"): raise
+                  action="concurrent_existing"
+              r=s3.get_object(Bucket=bucket,Key=key);old=r["Body"].read();r["Body"].close()
+              if old!=body: raise ValueError("readback mismatch")
+              return action
+          def process(item):
+              title,author,sid,duration,license,group,concepts=item
+              try:
+                  page=f"https://freesound.org/people/{urllib.parse.quote(author,safe=chr(46))}/sounds/{sid}/"
+                  html=get(page,3000000,{"freesound.org","www.freesound.org"}).decode("utf8","replace")
+                  label="creative commons 0" if license=="CC0-1.0" else "attribution 4.0"
+                  license_url="https://creativecommons.org/publicdomain/zero/1.0/" if license=="CC0-1.0" else "https://creativecommons.org/licenses/by/"+license.rsplit("-",1)[-1]+"/"
+                  # Parse actual license link, accepting legacy HTTP and escaped HTML, not a generic page label.
+                  from html.parser import HTMLParser
+                  from html import unescape
+                  class LicenseLinks(HTMLParser):
+                      def __init__(self): super().__init__(convert_charrefs=True); self.current=None; self.links=[]
+                      def handle_starttag(self,tag,attrs):
+                          if tag=="a":
+                              a=dict(attrs); self.current=[a.get("href",""),a.get("title","")+" "+a.get("aria-label","")]
+                          elif self.current is not None:
+                              self.current[1]+=" "+dict(attrs).get("alt","")
+                      def handle_data(self,data):
+                          if self.current is not None:self.current[1]+=" "+data
+                      def handle_endtag(self,tag):
+                          if tag=="a" and self.current is not None:self.links.append(self.current);self.current=None
+                  parser=LicenseLinks();parser.feed(html)
+                  matching=[]
+                  for href,caption in parser.links:
+                      u=urllib.parse.urlparse(urllib.parse.urljoin(page,unescape(href)))
+                      if u.hostname in ("creativecommons.org","www.creativecommons.org") and u.path.rstrip("/")==urllib.parse.urlparse(license_url).path.rstrip("/"):
+                          if license=="CC0-1.0":
+                              if re.search(r"\b(?:creative\s+commons\s+(?:0|zero)|cc\s*0)\b",caption,re.I):matching.append(href)
+                          elif re.search(r"\b(?:attribution|cc\s*by)\b",caption,re.I) and license.rsplit("-",1)[-1] in caption and not re.search(r"noncommercial|non-commercial|sharealike|share-alike|noderivatives|no derivatives",caption,re.I):matching.append(href)
+                  if author.lower() not in html.lower():raise ValueError("author evidence missing")
+                  if not matching:raise ValueError("Expected labeled license link missing; held")
+                  if not re.search(r'<link[^>]+canonical[^>]+/sounds/'+str(sid)+r'/',html,re.I) and not re.search(r'<meta[^>]+og:url[^>]+/sounds/'+str(sid)+r'/',html,re.I): raise ValueError("canonical identity missing")
+                  urls=sorted(set(re.findall(r'https://cdn\.freesound\.org/previews/\d+/'+str(sid)+r'_\d+-hq\.mp3',html)))
+                  if not urls: raise ValueError("published HQ preview missing")
+                  url=urls[0];raw=get(url,40000000,{"cdn.freesound.org"})
+                  with tempfile.TemporaryDirectory() as td:
+                      p=Path(td)/"sample.mp3";p.write_bytes(raw)
+                      probe=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_format","-show_streams","-of","json",str(p)]))
+                      stream=next(x for x in probe["streams"] if x["codec_type"]=="audio")
+                      d=float(probe["format"]["duration"])
+                      if not 30<=d<=1800: raise ValueError("duration outside bulk range 30-1800s; held")
+                      if duration is not None and abs(d-duration)>3: raise ValueError("duration mismatch")
+                      subprocess.run(["ffmpeg","-v","error","-xerror","-i",str(p),"-f","null","-"],check=True,timeout=90)
+                      stat=subprocess.run(["ffmpeg","-hide_banner","-i",str(p),"-af","volumedetect","-f","null","-"],capture_output=True,text=True,check=True,timeout=90)
+                      vol=[x.strip() for x in stat.stderr.splitlines() if "mean_volume:" in x or "max_volume:" in x]
+                      flags=[]
+                      for x in vol:
+                          if "max_volume:" in x and float(re.search(r'max_volume:\s*([-.\d]+)',x).group(1))>=-0.1:flags.append("NEAR_FULL_SCALE")
+                          if "mean_volume:" in x and float(re.search(r'mean_volume:\s*([-.\d]+)',x).group(1))<-45:flags.append("LOW_MEAN_LEVEL")
+                  sha=hashlib.sha256(raw).hexdigest()
+                  key=f"asset-library/raw/sha256/{sha[:2]}/{sha}.mp3"
+                  action=put(key,raw,"audio/mpeg")
+                  row={"source_id":f"freesound:{sid}","audio_sha256":sha,"audio_storage_key":key,"file_bytes":len(raw),"duration_seconds":d,"title":title,"creator":author,"source_provider":"Freesound","source_page":page,"source_audio_url":url,"license":license,"license_url":license_url,"attribution":f"{title} by {author}, {license}, {page} ; {license_url}. HQ preview MP3; disclose edits if used.","group":group,"concepts":concepts.split("/"),"quality_tier":"public HQ MP3 preview, not original","qa_status":"FULL_DECODE_AND_R2_READBACK_PASS_LISTENING_PENDING","release_approved":False,"studio_registered":False,"volume_measurements":vol,"signal_flags":flags,"sample_rate":stream.get("sample_rate"),"channels":stream.get("channels"),"codec":stream.get("codec_name")}
+                  side=f"asset-library/records/sha256/{sha[:2]}/{sha}.json"
+                  try:
+                      s3.head_object(Bucket=bucket,Key=side);side_action="existing_preserved"
+                  except ClientError as e:
+                      if str(e.response["Error"]["Code"]) not in ("404","NoSuchKey","NotFound"):raise
+                      side_action=put(side,json.dumps(row,sort_keys=True,ensure_ascii=False).encode(),"application/json")
+                  row.update({"assetRef":"r2-"+sha,"r2_action":action,"record_action":side_action})
+                  return {"asset":row}
+              except Exception as e:return {"error":{"id":sid,"error":str(e)[:350]}}
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
+              results=list(ex.map(process,sources))
+          report={"assets":[x["asset"] for x in results if "asset" in x],"errors":[x["error"] for x in results if "error" in x],"requested":len(sources),"release_approved":0}
+          for x in report["assets"]: print("ELITE_INTAKE_ASSET",json.dumps(x),flush=True)
+          for x in report["errors"]: print("ELITE_INTAKE_ERROR",json.dumps(x),flush=True)
+          Path("elite-intake-report.json").write_text(json.dumps(report,indent=2))
+          print("ELITE_INTAKE_SUMMARY",len(report["assets"]),len(report["errors"]),flush=True)
+          if not report["assets"]:raise SystemExit(2)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: elite-intake-report-${{ matrix.batch }}
+          path: elite-intake-report.json
+          if-no-files-found: warn
+          retention-days: 30
