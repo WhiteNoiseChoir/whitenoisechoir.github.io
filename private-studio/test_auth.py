@@ -66,6 +66,29 @@ class PrivateStudioTest(unittest.TestCase):
         self.assertEqual(self.req("GET","/data/elite-studio-trial-v1.json",cookie=cookie)[0],401)
         for _ in range(10):self.assertEqual(self.req("POST","/login",{"username":"wrong","password":"wrong"})[0],401)
         self.assertEqual(self.req("POST","/login",data)[0],429)
+    def test_upscale_private_routes(self):
+        self.start(True)
+        self.assertEqual(self.req("GET","/upscale/")[0],303)
+        for p in ["/upscale/upscale.js","/upscale/upscale.css"]:
+            self.assertEqual(self.req("GET",p)[0],401)
+        status,h,_=self.req("POST","/login",{"username":"test-owner","password":self.password})
+        self.assertEqual(status,303)
+        cookie=h["Set-Cookie"].split(";",1)[0]
+        for p,typ in [("/upscale/","text/html"),("/upscale/upscale.js","text/javascript"),("/upscale/upscale.css","text/css")]:
+            status,h,body=self.req("GET",p,cookie=cookie)
+            self.assertEqual(status,200,p)
+            self.assertTrue(h["Content-Type"].startswith(typ))
+            self.assertEqual(h["Cache-Control"],"private, no-store")
+            self.assertTrue(body)
+        status,h,_=self.req("GET","/upscale",cookie=cookie)
+        self.assertEqual(status,303)
+        self.assertEqual(h["Location"],"/upscale/")
+        for p in ["/upscale/README.md","/upscale/../private-studio/server.py","/upscale/missing.js"]:
+            self.assertEqual(self.req("GET",p,cookie=cookie)[0],404,p)
+        status,h,body=self.req("GET","/",cookie=cookie)
+        self.assertEqual(status,200)
+        self.assertIn(b'href="/upscale/"',body)
+        self.assertEqual(self.req("GET","/vi/",cookie=cookie)[2],body)
     def test_proxy_origin_allowlist(self):
         import importlib.util
         spec=importlib.util.spec_from_file_location("private_server",ROOT/"private-studio/server.py")
