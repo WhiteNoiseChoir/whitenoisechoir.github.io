@@ -27,7 +27,7 @@ const audios=p=>p.streams.filter(s=>s.codec_type==='audio');
 const duration=(p,v)=>Number(v.duration||p.format?.duration);
 const known=x=>x&&!['unknown','unspecified','reserved','N/A'].includes(x);
 const rate=x=>{const [a,b]=String(x||'0/1').split('/').map(Number);return b?a/b:0;};
-const frames=x=>Number(x.nb_read_frames||x.nb_frames);
+const frames=x=>Number(x.nb_read_frames);
 const colorFields=[['color_primaries','-color_primaries'],['color_transfer','-color_trc'],['color_space','-colorspace'],['color_range','-color_range']];
 function checkInput(p){
  const v=video(p);if(!v||p.streams.filter(s=>s.codec_type==='video').length!==1)throw Error('Cần đúng một luồng video.');
@@ -51,10 +51,19 @@ function validate(a,b){
  if(Object.values(checks).some(v=>!v))throw Error('Kiểm định không đạt: '+Object.keys(checks).filter(k=>!checks[k]).join(', '));
  return checks;
 }
+// core 0.12.10 can return -1 even when ffprobe writes valid JSON (upstream #817).
+// Never accept this code alone: require a fresh, complete probe document and decoded video frames.
 async function probe(ff,path,out){
- const code=await ff.ffprobe(['-v','error','-count_frames','-show_streams','-show_format','-of','json',path,'-o',out]);
- if(code!==0)throw Error('Không đọc được thông số video.');
- return JSON.parse(await ff.readFile(out,'utf8'));
+ const code=await ff.ffprobe(['-v','error','-count_frames','-show_error','-show_streams','-show_format','-of','json',path,'-o',out]);
+ const detail='ffprobe '+path+' · mã '+code;
+ if(code!==0&&code!==-1)throw Error(detail+' · không đọc được thông số.');
+ let p;
+ try{p=JSON.parse(await ff.readFile(out,'utf8'));}
+ catch(e){throw Error(detail+' · không có JSON hợp lệ: '+(e?.message||String(e)));}
+ if(!p||p.error||!Array.isArray(p.streams)||!p.format)throw Error(detail+' · metadata thiếu hoặc có lỗi.');
+ const v=video(p);
+ if(!v||!Number.isInteger(Number(v.nb_read_frames))||Number(v.nb_read_frames)<=0||!(duration(p,v)>0)||!rate(v.avg_frame_rate)||!(v.width>0&&v.height>0))throw Error(detail+' · thiếu thông số hoặc số frame giải mã.');
+ return p;
 }
 function link(url,name,label){const a=document.createElement('a');a.href=url;a.download=name;a.textContent=label;$('downloads').append(a);}
 $('cancel').onclick=()=>{if(!busy)return;job++;engine?.terminate();engine=null;setBusy(false);status(0,'Đã hủy. Video nguồn không thay đổi.');};
@@ -70,7 +79,7 @@ $('start').onclick=async()=>{
   worker=URL.createObjectURL(new Blob(['import '+JSON.stringify(base+'worker.js')+';'],{type:'text/javascript'}));
   ff.on('log',({message})=>{logs.push(message);if(logs.length>30)logs.shift();});
   await ff.load({classWorkerURL:worker,coreURL:core+'ffmpeg-core.js',wasmURL:core+'ffmpeg-core.wasm'},{signal:AbortSignal.timeout(90000)});ensure();
-  await ff.createDir('/source');if(!await ff.mount('WORKERFS',{blobs:[{name:'input.mp4',data:f}]},'/source'))await ff.writeFile('/source/input.mp4',new Uint8Array(await f.arrayBuffer()));
+  await ff.createDir('/source');await ff.writeFile('/source/input.mp4',new Uint8Array(await f.arrayBuffer()));ensure();
   status(5,'Kiểm định video nguồn và đếm khung hình…');const a=await probe(ff,'/source/input.mp4','input.json');ensure();const v=checkInput(a),d=duration(a,v);
   $('source-info').textContent=f.name+' · '+v.width+' × '+v.height+' · '+v.avg_frame_rate+' FPS · '+d.toFixed(2)+' giây · '+frames(v)+' frame';
   status(10,'Đang upscale 4K…');let latest=10;const onProgress=({time})=>{if(id!==job)return;if(Number.isFinite(time)){latest=Math.max(latest,Math.min(87,10+77*time/1e6/d));status(latest,'Đang upscale 4K… '+Math.floor(latest)+'%');}};
@@ -81,7 +90,7 @@ $('start').onclick=async()=>{
   const report={status:'technical_pass',source:f.name,source_resolution:[v.width,v.height],output_resolution:[y.width,y.height],source_fps:v.avg_frame_rate,output_fps:y.avg_frame_rate,source_frames:frames(v),output_frames:frames(y),source_duration:d,output_duration:duration(b,y),method,quality,checks,size_bytes:blob.size,visual_qa:'manual_pending',youtube_2160p:'not_verified',youtube_4k_badge:'not_verified'};
   resultURL=URL.createObjectURL(blob);$('result').src=resultURL;reportURL=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
   link(resultURL,name+'.mp4','Tải MP4 4K');link(reportURL,name+'.qa.json','Tải báo cáo QA');$('qa').hidden=false;$('qa').textContent=JSON.stringify(report,null,2);status(100,'Đã đạt kiểm định kỹ thuật UHD. Hãy xem và duyệt chất lượng hình ảnh.');
- }catch(e){if(id===job){status(0,'Lỗi: '+(e?.message||String(e))+' — không xuất file chưa đạt QA.');$('qa').hidden=false;$('qa').textContent=logs.join('\n');}}
+ }catch(e){if(id===job){status(0,'Lỗi: '+(e?.message||String(e))+' — không xuất file chưa đạt QA.');$('qa').hidden=false;$('qa').textContent=[e?.stack||String(e),...logs].join('\n');}}
  finally{try{ff?.terminate();}catch(_){}if(worker)URL.revokeObjectURL(worker);if(id===job){engine=null;setBusy(false);}}
 };
 window.addEventListener('pagehide',()=>{try{engine?.terminate();}catch(_){}});

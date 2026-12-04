@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
+import {spawn,execFileSync} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
 import {existsSync} from 'node:fs';
 import {chromium} from 'playwright';
@@ -38,6 +38,19 @@ try{
   assert.equal(await page.locator('#title').inputValue(),'Kiểm thử trang chủ');
   await page.goto(host+'/vi/dual-scene/');
   for(const id of ['scene-A','scene-B'])await page.frameLocator('#'+id).locator('#video-studio').waitFor({timeout:30000});
+  // Exercise actual pinned FFmpeg WASM, not just native FFmpeg or route checks.
+  const clip=execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=320x180:rate=24','-t','0.5','-c:v','libx264','-pix_fmt','yuv420p','-movflags','frag_keyframe+empty_moov','-f','mp4','pipe:1'],{maxBuffer:1048576});
+  await page.goto(host+'/upscale/');
+  await page.locator('#source').setInputFiles({name:'wasm-test.mp4',mimeType:'video/mp4',buffer:clip});
+  await page.locator('#start').click();
+  await page.waitForFunction(()=>document.querySelector('#downloads a[download]')||document.querySelector('#status').textContent.startsWith('Lỗi:'),null,{timeout:180000});
+  const msg=await page.locator('#status').textContent();
+  assert.match(msg,/Đã đạt kiểm định kỹ thuật UHD/,msg+' '+await page.locator('#qa').textContent());
+  const qa=JSON.parse(await page.locator('#qa').textContent());
+  assert.deepEqual(qa.output_resolution,[3840,2160]);
+  assert.equal(qa.source_frames,qa.output_frames);
+  assert.equal(qa.output_frames,12);
+  console.log('PASS real WASM 4K encode and decoded frame QA');
   assert.deepEqual(errors,[]);
   console.log('PASS Vietnamese legacy alias, same-origin authenticated dual scene and shared project storage');
 }finally{await browser?.close();server.kill();}
