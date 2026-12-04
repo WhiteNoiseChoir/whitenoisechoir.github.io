@@ -24,4 +24,6 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --no-package-lock playwright
       - run: if ! command -v google-chrome && ! command -v chromium; then npx playwright install chromium --with-deps; fi
+      - name: Install FFmpeg for browser QA fixture
+        run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
       - run: node private-studio/test_root_browser.mjs
