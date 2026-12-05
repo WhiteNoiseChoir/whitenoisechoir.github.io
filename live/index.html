@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Live Studio · WhiteNoiseChoir</title><link rel="stylesheet" href="./live.css?v=1"></head>
+<body>
+<header><a href="/"><strong>WhiteNoiseChoir <span> / Live Studio</span></strong></a><nav class="row"><a href="/">Studio âm thanh</a><a href="/upscale/">Upscale 4K</a><span class="status">OFFLINE · PHỐI THỬ</span></nav></header>
+<main>
+<h1>Phòng điều khiển phát trực tiếp</h1><p class="muted">Chuẩn bị chương trình thiên nhiên, phối âm và xem trước độc lập. Không phát lên YouTube ở phiên bản này.</p>
+<div class="hero">
+<section class="panel"><div class="row between"><h2>Hình ảnh xem trước</h2><small>Local · không upload</small></div>
+<div class="preview"><span id="videoEmpty" class="muted">Chưa chọn footage</span><video id="video" hidden muted loop playsinline controls preload="metadata"></video></div>
+<div class="row"><label class="file">Chọn video MP4 trên máy<input id="videoFile" type="file" accept="video/mp4,.mp4"></label></div><p id="videoStatus" class="muted">Có thể dùng video trực tiếp từ máy, không cần nhập kho R2.</p><p><a href="./local-mode.html">Mở chế độ Live local — chọn video và bản phối WAV</a></p></section>
+<section class="panel"><h2>Chuẩn bị chương trình</h2><div class="stats"><div class="stat"><small>Kho tinh hoa âm thanh</small><strong id="total">—</strong><span id="resolved" class="muted">Đang tải</span></div><div class="stat"><small>Ứng viên video đầu vào</small><strong>210</strong><span class="muted">Chưa duyệt phát</span></div></div>
+<div class="controls"><label>Tên bản phối<input id="title" type="text" maxlength="100" value="Live Nature Mix"></label><div class="row between"><span>Định hướng đầu ra</span><strong>4K · 30 FPS</strong></div><div class="row between"><span>Thời lượng dự kiến</span><strong>11 giờ</strong></div><div class="row between"><span>Kết nối YouTube</span><span class="lock">Chưa xác minh</span></div><button disabled type="button">Phát trực tiếp — chưa mở khóa</button></div>
+<p class="notice">Đây là giao diện xem trước trên trình duyệt. Chưa có Live Engine production, RTMPS hay xác nhận quyền phát. Không nhập stream key tại đây.</p></section>
+</div>
+<div class="workspace">
+<section class="panel"><div class="row between"><h2>Kho tinh hoa âm thanh</h2><output id="matches">—</output></div><p id="catalogState" class="muted" role="status">Đang tải metadata 457 nguồn…</p><div class="controls"><input id="search" type="search" placeholder="Tìm suối, cú, dế, mưa…" aria-label="Tìm nguồn"><select id="group" aria-label="Nhóm âm thanh"><option value="">Tất cả nhóm</option></select></div>
+<audio id="audition" controls preload="none"></audio><div id="catalog" class="catalog" aria-label="Nguồn phối thử"></div></section>
+<section class="panel"><div class="row between"><h2>Bàn phối âm liên tục</h2><output id="trackCount">0/32</output></div><div class="row"><label for="master">Âm lượng tổng</label><input id="master" type="range" min="0" max="100" value="70"><output id="masterValue">70%</output></div><p id="gainNote" class="muted"></p>
+<div class="row"><button id="play" class="primary" type="button" disabled>Nghe phối thử</button><button id="stop" type="button" disabled>Dừng</button><button id="clear" type="button">Xóa lớp</button></div><p id="message" class="message" role="status" aria-live="polite"></p><div id="tracks" class="tracks"></div>
+<div class="footer"><h2>JSON bản phối 10 phút</h2><p class="muted">Trao đổi với Studio chính: gain, mute, loop và lớp bắt đầu tại giây 0. Timeline/DSP nâng cao cần mở ở Studio chính; không xuất WAV hoặc phát YouTube từ trang này.</p><div class="row"><button id="export" type="button" disabled>Tải JSON</button><label class="file">Mở JSON<input id="import" type="file" accept=".json,application/json"></label></div></div></section>
+</div>
+<p class="muted">Kho nguồn chỉ dùng để phối thử; metadata không thay thế quyền phát hành hoặc kiểm định nghe. Không lưu credential, không ghi R2, không tự công khai nội dung. Bản phối chỉ ở bộ nhớ phiên trình duyệt cho đến khi tải JSON.</p>
+</main><script src="/studio-catalog.js"></script><script src="./live.js?v=2"></script>
+</body></html>
