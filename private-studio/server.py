@@ -53,6 +53,8 @@ def allowed_file(p):
         if p not in TOP_FILES and not re.fullmatch(r"studio-[a-z0-9-]+\.(?:js|mjs)",p): return None
     elif parts[0]=="upscale":
         if p not in {"upscale/index.html","upscale/upscale.js","upscale/upscale.css"}: return None
+    elif parts[0]=="live":
+        if p not in {"live/index.html","live/local-mode.html","live/live.js","live/live.css"}: return None
     elif parts[0] not in TOP_DIRS: return None
     f=(ROOT/p).resolve()
     if not f.is_relative_to(ROOT) or f.suffix.lower() not in EXTS or not f.is_file(): return None
