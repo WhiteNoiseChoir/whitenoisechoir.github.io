@@ -89,6 +89,32 @@ class PrivateStudioTest(unittest.TestCase):
         self.assertEqual(status,200)
         self.assertIn(b'href="/upscale/"',body)
         self.assertEqual(self.req("GET","/vi/",cookie=cookie)[2],body)
+    def test_live_private_routes(self):
+        self.start(True)
+        for p in ["/live/","/live","/live/local-mode.html"]:
+            status,h,_=self.req("GET",p)
+            self.assertEqual(status,303,p)
+            self.assertEqual(h["Location"],"/login")
+        for p in ["/live/live.js","/live/live.css"]:
+            self.assertEqual(self.req("GET",p)[0],401)
+        status,h,_=self.req("POST","/login",{"username":"test-owner","password":self.password})
+        self.assertEqual(status,303)
+        cookie=h["Set-Cookie"].split(";",1)[0]
+        for p,typ in [("/live/","text/html"),("/live/local-mode.html","text/html"),("/live/live.js","text/javascript"),("/live/live.css","text/css")]:
+            status,h,body=self.req("GET",p,cookie=cookie)
+            self.assertEqual(status,200,p)
+            self.assertTrue(h["Content-Type"].startswith(typ))
+            self.assertEqual(h["Cache-Control"],"private, no-store")
+            self.assertTrue(body)
+            if p=="/live/live.js":
+                self.assertIn(b"location.origin+'/_media/'",body)
+            if p=="/live/":
+                self.assertIn(b'./local-mode.html',body)
+        status,h,_=self.req("GET","/live",cookie=cookie)
+        self.assertEqual(status,303)
+        self.assertEqual(h["Location"],"/live/")
+        for p in ["/live/README.md","/live/../private-studio/server.py","/live/missing.js"]:
+            self.assertEqual(self.req("GET",p,cookie=cookie)[0],404,p)
     def test_proxy_origin_allowlist(self):
         import importlib.util
         spec=importlib.util.spec_from_file_location("private_server",ROOT/"private-studio/server.py")
