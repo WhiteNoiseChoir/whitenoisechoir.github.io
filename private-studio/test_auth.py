@@ -107,9 +107,14 @@ class PrivateStudioTest(unittest.TestCase):
             self.assertEqual(h["Cache-Control"],"private, no-store")
             self.assertTrue(body)
             if p=="/live/live.js":
-                self.assertIn(b"location.origin+'/_media/'",body)
+                self.assertIn(b"wnc_live_master_session_v1",body)
+                self.assertNotIn(b"studio-public-catalog",body)
             if p=="/live/":
-                self.assertIn(b'./local-mode.html',body)
+                self.assertIn(b'id="videoFile"',body)
+                self.assertNotIn(b'id="catalog"',body)
+                self.assertNotIn(b'id="af"',body)
+            if p=="/live/local-mode.html":
+                self.assertIn(b'url=/live/',body)
         status,h,_=self.req("GET","/live",cookie=cookie)
         self.assertEqual(status,303)
         self.assertEqual(h["Location"],"/live/")
