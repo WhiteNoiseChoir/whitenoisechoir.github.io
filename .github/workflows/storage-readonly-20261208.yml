@@ -1,0 +1,40 @@
+name: WNC storage inventory QA read only
+on:
+  push:
+    branches: [audit/storage-readonly-20261208]
+    paths: ['.github/workflows/storage-readonly-20261208.yml']
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      AWS_EC2_METADATA_DISABLED: 'true'
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -q 'boto3>=1.36,<2'
+      - name: Aggregate R2 object counts and byte sizes without modification
+        run: |
+          python - <<'PY'
+          import os,collections,json,datetime,pathlib,boto3
+          from botocore.config import Config
+          c=boto3.client("s3",endpoint_url="https://7483501ad8365fe26b0448b96b54fb9f.r2.cloudflarestorage.com",region_name="auto",aws_access_key_id=os.environ["R2_ACCESS_KEY_ID"],aws_secret_access_key=os.environ["R2_SECRET_ACCESS_KEY"],config=Config(signature_version="s3v4",s3={"addressing_style":"path"},retries={"max_attempts":3,"mode":"standard"}))
+          totals=collections.defaultdict(lambda:{"count":0,"bytes":0})
+          kinds=collections.defaultdict(lambda:{"count":0,"bytes":0})
+          for page in c.get_paginator("list_objects_v2").paginate(Bucket="whitenoisechoir-media"):
+              for obj in page.get("Contents",[]):
+                  key=obj["Key"]
+                  size=obj["Size"]
+                  prefix=key.split("/")[0]
+                  ext=pathlib.PurePosixPath(key).suffix.lower()
+                  kind="audio" if ext in {".mp3",".wav",".flac",".ogg",".oga",".opus",".m4a",".aiff",".aif",".aac",".wma",".au"} else "video" if ext in {".mp4",".webm",".mov",".mkv",".avi"} else "hls" if ext in {".ts",".m3u8",".m4s"} else "image" if ext in {".png",".jpg",".jpeg",".webp",".gif"} else "other"
+                  for group in (totals[prefix],kinds[kind]):
+                      group["count"]+=1
+                      group["bytes"]+=size
+          print("WNC_STORAGE_QA "+json.dumps({"checked_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"prefix_totals":dict(totals),"file_kinds":dict(kinds),"objects":sum(v["count"] for v in totals.values()),"bytes":sum(v["bytes"] for v in totals.values()),"scope":"list-only; no hash or playback verification"}))
+          PY
