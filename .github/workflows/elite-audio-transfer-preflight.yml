@@ -1,0 +1,67 @@
+name: WNC elite audio transfer preflight
+on:
+  push:
+    branches: [audit/storage-readonly-20261208]
+    paths: ['.github/workflows/elite-audio-transfer-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      AWS_EC2_METADATA_DISABLED: 'true'
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: data/elite-studio-trial-v1.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -q 'boto3>=1.36,<2'
+      - name: Inventory current audition keys and hash a bounded sample
+        run: |
+          python - <<'PY'
+          import os,json,re,hashlib,collections,concurrent.futures,boto3
+          from botocore.config import Config
+          from botocore.exceptions import ClientError
+          data=json.load(open("data/elite-studio-trial-v1.json"))
+          rows=data["members"]
+          assert len(rows)==457 and len({r["key"] for r in rows})==457
+          client=boto3.client("s3",endpoint_url="https://7483501ad8365fe26b0448b96b54fb9f.r2.cloudflarestorage.com",region_name="auto",aws_access_key_id=os.environ["R2_ACCESS_KEY_ID"],aws_secret_access_key=os.environ["R2_SECRET_ACCESS_KEY"],config=Config(signature_version="s3v4",s3={"addressing_style":"path"},max_pool_connections=12,retries={"max_attempts":3,"mode":"standard"}))
+          bucket="whitenoisechoir-media"
+          def head(row):
+              try:
+                  n=client.head_object(Bucket=bucket,Key=row["key"])["ContentLength"]
+                  return row,"present",n
+              except ClientError as e:
+                  code=e.response["Error"]["Code"]
+                  return row,"missing" if code in ("404","NoSuchKey","NotFound") else "error",0
+          with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+              results=list(pool.map(head,rows))
+          groups=collections.defaultdict(lambda:{"present":0,"missing":0,"error":0,"bytes":0})
+          for row,status,n in results:
+              groups[row["group"]][status]+=1
+              groups[row["group"]]["bytes"]+=n
+          checks=[]
+          for group in ("water","fire","insects","amphibians","night_birds","wind"):
+              candidates=[(r,n) for r,s,n in results if r["group"]==group and s=="present" and 0<n<=8*1024**2 and re.search(r"/[0-9a-f]{64}\.[a-z0-9]+$",r["key"])]
+              if not candidates: continue
+              r,n=min(candidates,key=lambda pair:pair[1])
+              expected=re.search(r"/([0-9a-f]{64})\.[a-z0-9]+$",r["key"]).group(1)
+              response=client.get_object(Bucket=bucket,Key=r["key"])
+              h=hashlib.sha256();size=0
+              with response["Body"] as stream:
+                  for chunk in stream.iter_chunks(chunk_size=65536):
+                      size+=len(chunk)
+                      if size>n: raise RuntimeError("Object size changed")
+                      h.update(chunk)
+              checks.append({"group":group,"bytes":size,"sha256_match":h.hexdigest()==expected,"size_match":size==n})
+          report={"members":len(rows),"statuses":dict(collections.Counter(s for r,s,n in results)),"total_present_bytes":sum(n for r,s,n in results if s=="present"),"groups":dict(groups),"bounded_sample":checks,"scope":"HEAD all audition keys; GET hash bounded sample only; no writes, no production clearance"}
+          print("WNC_ELITE_PREFLIGHT "+json.dumps(report),flush=True)
+          if any(not x["sha256_match"] or not x["size_match"] for x in checks): raise SystemExit("Sample mismatch")
+          PY
