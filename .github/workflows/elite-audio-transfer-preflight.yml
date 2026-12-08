@@ -56,7 +56,7 @@ jobs:
               response=client.get_object(Bucket=bucket,Key=r["key"])
               h=hashlib.sha256();size=0
               with response["Body"] as stream:
-                  for chunk in stream.iter_chunks(chunk_size=65536):
+                  for chunk in iter(lambda: stream.read(65536), b""):
                       size+=len(chunk)
                       if size>n: raise RuntimeError("Object size changed")
                       h.update(chunk)
