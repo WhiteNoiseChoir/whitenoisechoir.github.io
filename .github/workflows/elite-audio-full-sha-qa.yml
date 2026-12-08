@@ -1,0 +1,74 @@
+name: WNC elite full content SHA audit
+on:
+  push:
+    branches: [audit/storage-readonly-20261208]
+    paths: ['.github/workflows/elite-audio-full-sha-qa.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      AWS_EC2_METADATA_DISABLED: 'true'
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: data/elite-studio-trial-v1.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -q 'boto3>=1.36,<2'
+      - name: Read and hash each audition object without storing media
+        run: |
+          python - <<'PY'
+          import os,json,re,hashlib,collections,concurrent.futures,boto3
+          from botocore.config import Config
+          from botocore.exceptions import ClientError
+          data=json.load(open("data/elite-studio-trial-v1.json"))
+          rows=data["members"]
+          assert len(rows)==457 and len({r["key"] for r in rows})==457
+          client=boto3.client("s3",endpoint_url="https://7483501ad8365fe26b0448b96b54fb9f.r2.cloudflarestorage.com",region_name="auto",aws_access_key_id=os.environ["R2_ACCESS_KEY_ID"],aws_secret_access_key=os.environ["R2_SECRET_ACCESS_KEY"],config=Config(signature_version="s3v4",s3={"addressing_style":"path"},max_pool_connections=12,retries={"max_attempts":3,"mode":"standard"}))
+          bucket="whitenoisechoir-media"
+          def head(row):
+              try:
+                  n=client.head_object(Bucket=bucket,Key=row["key"])["ContentLength"]
+                  return row,"present",n
+              except ClientError as e:
+                  code=e.response["Error"]["Code"]
+                  return row,"missing" if code in ("404","NoSuchKey","NotFound") else "error",0
+          with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+              results=list(pool.map(head,rows))
+          groups=collections.defaultdict(lambda:{"present":0,"missing":0,"error":0,"bytes":0})
+          for row,status,n in results:
+              groups[row["group"]][status]+=1
+              groups[row["group"]]["bytes"]+=n
+          def check(item):
+              row,status,n=item
+              if status!="present": return {"group":row["group"],"status":status,"bytes":0}
+              if not 0<n<=64*1024**2: return {"group":row["group"],"status":"SIZE_HOLD","bytes":0}
+              m=re.search(r"/([0-9a-f]{64})\.[a-z0-9]+$",row["key"])
+              expected=m.group(1) if m else None
+              try:
+                  response=client.get_object(Bucket=bucket,Key=row["key"])
+                  h=hashlib.sha256();size=0
+                  with response["Body"] as stream:
+                      for chunk in iter(lambda: stream.read(65536), b""):
+                          size+=len(chunk)
+                          if size>n: raise RuntimeError("Size changed")
+                          h.update(chunk)
+                  digest=h.hexdigest()
+                  state="SIZE_MISMATCH" if size!=n else ("HASH_MATCH" if digest==expected else "HASH_MISMATCH") if expected else "HASH_COMPUTED_NO_EXPECTED"
+                  return {"key":row["key"],"group":row["group"],"status":state,"bytes":size,"sha256":digest}
+              except Exception as e:
+                  return {"group":row["group"],"status":"READ_ERROR","error_type":type(e).__name__,"bytes":0}
+          with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+              checks=list(pool.map(check,results))
+          summary={"members":len(rows),"statuses":dict(collections.Counter(r["status"] for r in checks)),"bytes_read":sum(r["bytes"] for r in checks),"scope":"R2 full content reads; compare SHA-keyed objects; unkeyed digests computed, not independently matched; no decode or rights approval"}
+          print("WNC_ELITE_FULL_SHA "+json.dumps(summary),flush=True)
+          if any(r["status"] not in {"HASH_MATCH","HASH_COMPUTED_NO_EXPECTED"} for r in checks): raise SystemExit("Audit exceptions")
+          PY
