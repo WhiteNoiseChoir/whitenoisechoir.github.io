@@ -1,0 +1,77 @@
+name: WNC Elite audio decode QA
+on:
+  push:
+    branches: [audit/storage-readonly-20261208]
+    paths: ['.github/workflows/elite-audio-decode-qa.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      AWS_EC2_METADATA_DISABLED: 'true'
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: data/elite-studio-trial-v1.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -q 'boto3>=1.36,<2'
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Decode and hash each audition object in disposable runner storage
+        run: |
+          python - <<'PY'
+          import os,json,re,hashlib,collections,concurrent.futures,boto3,tempfile,subprocess
+          from botocore.config import Config
+          from botocore.exceptions import ClientError
+          data=json.load(open("data/elite-studio-trial-v1.json"))
+          rows=data["members"]
+          assert len(rows)==457 and len({r["key"] for r in rows})==457
+          client=boto3.client("s3",endpoint_url="https://7483501ad8365fe26b0448b96b54fb9f.r2.cloudflarestorage.com",region_name="auto",aws_access_key_id=os.environ["R2_ACCESS_KEY_ID"],aws_secret_access_key=os.environ["R2_SECRET_ACCESS_KEY"],config=Config(signature_version="s3v4",s3={"addressing_style":"path"},max_pool_connections=12,retries={"max_attempts":3,"mode":"standard"}))
+          bucket="whitenoisechoir-media"
+          def head(row):
+              try:
+                  n=client.head_object(Bucket=bucket,Key=row["key"])["ContentLength"]
+                  return row,"present",n
+              except ClientError as e:
+                  code=e.response["Error"]["Code"]
+                  return row,"missing" if code in ("404","NoSuchKey","NotFound") else "error",0
+          with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+              results=list(pool.map(head,rows))
+          groups=collections.defaultdict(lambda:{"present":0,"missing":0,"error":0,"bytes":0})
+          for row,status,n in results:
+              groups[row["group"]][status]+=1
+              groups[row["group"]]["bytes"]+=n
+          legacy={"audio/rushing-river-real.mp3":"0a31ea0a5f1337d1a308cb2efb4925751406886ae67cdcbb913cf960cdfbc93f","audio/forest-stream-real.mp3":"343313bfb29811e7a12cf40b00aa81489bd02a1a08986e473e1fedbca4cb9175","audio/waterfall-real.mp3":"656dc956ec218f51a115f713d2121755849739a9907d86dea8b05ccb272adac8","audio/bodetal-brook-real.mp3":"e3e1bb330426a363842cb93890a40f33049c37a0c4d7351b802428914e4f5725","audio/heavy-rain-real.mp3":"370e977c3ee40457e8d1a85da2a0b6ca61f3fda5f5f94bcd663fe420827cf127","audio/light-rain-real.mp3":"4ec7b163d6450c01c9d42201861123fc8e9abb97d1c57374c7b27696680f5d4d","audio/rain-on-tent-real.mp3":"5617e98ca487b42798e5af48bf4674ac8100dcc246eeb1ad392a3a176662d61c","audio/rain-car-roof-real.mp3":"ff4f90c58cd3c8e2005aec43a8215b76e242e4bdbc13c19594026cc274c36748","audio/rolling-thunder-real.mp3":"80aa0f4ff2366c271c192dbe88b7d9df84edb8a0adce44dc18f96bec77d81eca","audio/rain-lake-real.mp3":"62fee5a2a974d222ef19a9e0cb43f223ce8e1c1f2c8f53fb190f36682c6c9e55"}
+          def check(item):
+              row,status,n=item
+              if status!="present": return {"status":status,"bytes":0}
+              if not 0<n<=64*1024**2: return {"status":"SIZE_HOLD","bytes":0}
+              m=re.search(r"/([0-9a-f]{64})\.[a-z0-9]+$",row["key"])
+              expected=m.group(1) if m else legacy[row["key"]]
+              try:
+                  response=client.get_object(Bucket=bucket,Key=row["key"])
+                  h=hashlib.sha256();size=0
+                  with tempfile.TemporaryDirectory(prefix="wnc-decode-") as d:
+                      path=os.path.join(d,"sample")
+                      with response["Body"] as stream,open(path,"wb") as out:
+                          for chunk in iter(lambda: stream.read(65536), b""):
+                              size+=len(chunk)
+                              if size>n: raise RuntimeError("Size changed")
+                              h.update(chunk);out.write(chunk)
+                      if size!=n or h.hexdigest()!=expected: return {"status":"INTEGRITY_FAIL","bytes":size}
+                      proc=subprocess.run(["ffmpeg","-nostdin","-v","error","-xerror","-threads","1","-i",path,"-map","0:a:0","-vn","-f","null","-"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=180)
+                      return {"status":"DECODE_PASS" if proc.returncode==0 else "DECODE_FAIL","bytes":size,"key":row["key"],"group":row["group"]}
+              except Exception as e:
+                  return {"status":"EXCEPTION","error_type":type(e).__name__,"bytes":0,"group":row["group"]}
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+              checks=list(pool.map(check,results))
+          print("WNC_ELITE_DECODE "+json.dumps({"members":len(rows),"statuses":dict(collections.Counter(r["status"] for r in checks)),"bytes_read":sum(r["bytes"] for r in checks),"failures":[r for r in checks if r["status"]!="DECODE_PASS"],"scope":"full audio decode and expected SHA; no commercial clearance or listening QA"}),flush=True)
+          if any(r["status"]!="DECODE_PASS" for r in checks): raise SystemExit("Audit exceptions")
+          PY
