@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
-import {readFileSync, existsSync} from 'node:fs';
+import {readFileSync, existsSync, mkdtempSync, rmSync} from 'node:fs';
 import {createServer} from 'node:http';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {chromium} from 'playwright';
 
 const engine=readFileSync(new URL('../studio-engine.js',import.meta.url),'utf8');
@@ -37,12 +39,14 @@ const server=createServer((req,res)=>{
   res.writeHead(200,{'Content-Type':'text/html'});res.end('<!doctype html><title>Long mix test</title>');
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const profile=mkdtempSync(join(tmpdir(),'wnc-long-wav-'));
 let browser;
 try{
   const executablePath=['/usr/bin/google-chrome','/usr/bin/chromium'].find(existsSync);
-  browser=await chromium.launch({executablePath,headless:true,args:['--autoplay-policy=no-user-gesture-required','--no-sandbox']});
-  const page=await browser.newPage();
+  browser=await chromium.launchPersistentContext(profile,{executablePath,headless:true,args:['--autoplay-policy=no-user-gesture-required','--no-sandbox']});
+  const page=browser.pages()[0]||await browser.newPage();
   await page.goto('http://127.0.0.1:'+server.address().port);
+  console.log('Persistent browser OPFS quota:',await page.evaluate(()=>navigator.storage.estimate()));
   const result=await page.evaluate(async code=>{
     const run=new Function('LONG_MIX_SECONDS',code+`
       return {buildWav,resizeMixDuration};
@@ -105,4 +109,4 @@ try{
   }
   assert.ok(result.remaining.length>=2&&result.remaining.every(n=>n==='mix.wav'));
   console.log('PASS real Chromium Web Audio + OPFS 30-minute Stereo WAV:',JSON.stringify(result));
-}finally{await browser?.close();server.close();}
+}finally{await browser?.close();server.close();rmSync(profile,{recursive:true,force:true});}
