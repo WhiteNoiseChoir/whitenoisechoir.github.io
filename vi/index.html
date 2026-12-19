@@ -6,7 +6,7 @@
 <title>WhiteNoiseChoir Studio · Phòng phối âm</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="canonical" href="https://whitenoisechoir.com/">
-<link rel="stylesheet" href="/studio.css?v=intent-audio-20261116&amp;duration=20261123">
+<link rel="stylesheet" href="/studio.css?v=intent-audio-20261116&amp;duration=20261219">
 <body>
 <header class="studio-header">
   <a class="brand" href="/" aria-label="WhiteNoiseChoir Studio">
@@ -58,6 +58,11 @@
     <section class="panel timeline-panel" aria-labelledby="timeline-heading">
       <div class="panel-heading timeline-heading">
         <div><h2 id="timeline-heading">Dòng thời gian</h2><output id="layer-count"></output></div>
+        <label class="zoom-control duration-control"><span>Thời lượng</span>
+          <select id="duration-preset" aria-label="Thời lượng bản phối">
+            <option value="10">10 phút</option><option value="30">30 phút</option><option value="60">60 phút</option><option value="custom">Tùy chỉnh</option>
+          </select>
+        </label>
         <label class="zoom-control"><span>Thu phóng</span>
           <select id="zoom" aria-label="Thu phóng dòng thời gian">
             <option value="1">Vừa khung</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option>
@@ -116,7 +121,7 @@
 <div class="export-grid">
 <div class="export-step">
 <h3>1. Xuất âm thanh WAV</h3>
-<p class="muted">Thời lượng WAV đã xuất sẽ dùng cho video nền và video thành phẩm.</p>
+<p class="muted">Mặc định 30 phút cho bản phối mới; có thể chọn thời lượng khác. WAV, video nền và MP4 thành phẩm dùng cùng thời lượng bản phối.</p>
 <div class="row"><label>Thời lượng (phút) <input id="minutes" type="number" min="0.1" max="180" step="0.1"></label><button id="render" class="primary">Xuất WAV</button></div>
 <progress id="audio-progress" max="100" value="0" aria-label="Tiến độ xuất âm thanh"></progress>
 <p id="audio-status" role="status">Chưa xuất âm thanh.</p>
@@ -155,10 +160,10 @@
 <script src="/studio-locale.js?v=private-vi-20261129"></script>
 <script src="/studio-catalog.js?v=forest-night-cc0-20261119-110"></script>
 <script src="/studio-legacy-recipes.js"></script>
-<script src="/studio-engine.js?v=private-vi-20261129"></script>
-<script src="/studio-ui.js?v=private-vi-20261129"></script>
+<script src="/studio-engine.js?v=long-mix-20261219"></script>
+<script src="/studio-ui.js?v=long-mix-20261219"></script>
 <script src="/studio-public-catalog.js?v=private-vi-20261129"></script>
 <script src="/studio-av-preview.js?v=20261113a"></script>
-<script src="/vi/dual-scene/bridge.js?v=20261117-auto-sync"></script>
+<script src="/vi/dual-scene/bridge.js?v=20261219-30min"></script>
 </body>
 </html>

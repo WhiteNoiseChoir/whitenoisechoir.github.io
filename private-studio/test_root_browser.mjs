@@ -23,6 +23,25 @@ try{
   assert.equal(await page.locator('h1').textContent(),'Phòng phối âm thiên nhiên');
   for(const id of ['av-live-preview','video-input','render-video','mux-video','video-prompt','render','open-project','minutes'])assert.equal(await page.locator('#'+id).count(),1,id);
   assert.equal(await page.locator('#minutes').isEnabled(),true);
+  assert.equal(await page.locator('#minutes').inputValue(),'30');
+  assert.equal(await page.locator('#duration-preset').inputValue(),'30');
+  const durationProject={title:'Kiểm thử kéo dài 10 → 30 phút',length:600,master:.5,tracks:[
+    {assetKey:'audio/forest-stream-real.mp3',start:0,duration:600,gain:.25,loop:true,mute:false},
+    {assetKey:'audio/waterfall-real.mp3',start:120,duration:18,gain:.1,loop:false,mute:false}
+  ]};
+  await page.locator('#open-project').setInputFiles({name:'duration.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(durationProject))});
+  await page.waitForFunction(()=>document.querySelector('#title').value==='Kiểm thử kéo dài 10 → 30 phút');
+  assert.equal(await page.locator('#duration-preset').inputValue(),'10');
+  await page.locator('#duration-preset').selectOption('30');
+  assert.equal(await page.locator('#minutes').inputValue(),'30');
+  assert.equal(await page.locator('#seek').getAttribute('max'),'1800');
+  assert.match(await page.locator('#time').textContent(),/30:00/);
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('wnc.studio.project.v1')));
+  assert.equal(saved.tracks[0].duration,1800);
+  assert.equal(saved.tracks[1].duration,18);
+  assert.equal(saved.tracks[1].start,120);
+  console.log('PASS 30-minute selection and legacy project duration preservation');
+
   await page.locator('#elite-trial-status').waitFor({timeout:90000});
   assert.match(await page.locator('#elite-trial-status').textContent(),/457\/457/);
   assert.equal(await page.locator('#library-group').inputValue(),'elite-trial');

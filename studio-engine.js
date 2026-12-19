@@ -82,9 +82,25 @@ const media = 'https://media.whitenoisechoir.com/';
 const $ = id => document.getElementById(id);
 $('audio-check').src=media+assets[0].key;
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+const DEFAULT_MIX_SECONDS = 1800;
+const LONG_MIX_SECONDS = 900;
+// Explicitly extend only loop beds already covering the old end. Never repeat
+// intermittent events or stretch a non-loop source to invent a longer master.
+function resizeMixDuration(project,seconds,min=6){
+  if(!Number.isFinite(seconds)) return;
+  const old=project.length, next=clamp(seconds,min,10800);
+  if(next>old){
+    for(const track of project.tracks){
+      if(track.loop && Number.isFinite(track.duration) && track.start<old &&
+         track.start+track.duration>=old-.01 && track.start+track.duration<next)
+        track.duration=next-track.start;
+    }
+  }
+  project.length=next;
+}
 const streamPrompt = 'Create an 8-second photorealistic 16:9 seamless loop of a shallow forest stream at dusk. Use a locked camera at bank level, with moss-covered stones and softly lit ferns framing the water. Keep exposure and focus fixed. Let only the flowing water and a few leaves move gently, with no sudden motion, cuts, people, text, or camera movement. Match the opening and closing composition and motion phase. Export a clean 1080p MP4 without audio.';
 const sample = () => ({
-  title: tr('Suối rừng'), length: 1800, videoPrompt:streamPrompt,
+  title: tr('Suối rừng'), length: DEFAULT_MIX_SECONDS, videoPrompt:streamPrompt,
   tracks: assets.slice(0, 4).map((_, i) => ({asset:i, start:[0,42,105,180][i], gain:[.72,.23,.30,.18][i], loop:i===0, mute:false}))
 });
 const cabinSample = () => ({"title":tr("Cabin trong mưa đêm"),"length":600,"videoPrompt":"Generate an 8-second photorealistic seamless loop, 16:9, 1920×1080, 24 fps. Night inside a remote timber cabin. From a locked tripod at seated eye level with a 35 mm lens, frame a stone hearth on the left third and a rain-streaked window on the right third. Place a few split logs beside the hearth and a plain wool throw in the lower foreground. Outside the glass, show only dark spruce silhouettes and a faint blue-grey sky. Balance soft amber firelight against cool blue light at the window.\n\nKeep camera, focus, exposure and composition fixed. Animate low flames, a soft ember glow, subtle warm reflections on the wood and fine rain trailing down the window. Keep the motion gentle and continuous. Match the light and motion at the opening and closing so the clip repeats without a visible jump, reverse motion or fade to black. The wolf and the passing train stay off screen. No people, animals, vehicles, lightning, abrupt sparks, text or logos. Export MP4 without sound.","tracks":[{"asset":5,"start":0,"gain":0.46,"loop":true,"mute":false},{"asset":6,"start":0,"gain":0.34,"loop":true,"mute":false},{"asset":7,"start":135,"gain":0.18,"loop":false,"mute":false},{"asset":8,"start":305,"gain":0.14,"loop":false,"mute":false}]});
@@ -583,6 +599,85 @@ function locate(value){
   stop();position=clamp(value,0,mix.length);display();
   if(resume) play();
 }
+// For long renders, accumulate Float32 samples in two alternating OPFS
+// scratch files. Only one source and one 30-second block are in memory at a
+// time. A committed previous pass is never read from a file being overwritten.
+async function openLongWavStorage(frames){
+  const bytes=frames*8;
+  if(!navigator.storage?.getDirectory || typeof FileSystemFileHandle==='undefined' ||
+     typeof FileSystemFileHandle.prototype.createWritable!=='function')
+    throw Error('Xuất WAV dài cần trình duyệt hỗ trợ lưu tệp tạm trên máy (Chrome/Edge bản mới). Bản phối vẫn được giữ nguyên.');
+  const root=await navigator.storage.getDirectory();
+  const dir=await root.getDirectoryHandle('wnc-wav-exports',{create:true});
+  // These are internal scratch/output caches, not user downloads. Keep recent
+  // results available for mux and download; remove only our old session dirs.
+  const cutoff=Date.now()-2*24*60*60*1000;
+  for await(const [name,handle] of dir.entries()){
+    if(handle.kind==='directory' && /^\d{13}-[a-f0-9-]{36}$/.test(name) && Number(name.split('-')[0])<cutoff)
+      await dir.removeEntry(name,{recursive:true}).catch(()=>{});
+  }
+  const estimate=await navigator.storage.estimate?.().catch(()=>null);
+  // Two Float32 stereo passes can coexist. The final PCM pass uses one
+  // Float32 file plus the smaller PCM WAV. Reserve some filesystem overhead.
+  const minimum=bytes*2+32*1024*1024;
+  if(estimate && Number.isFinite(estimate.quota) && Number.isFinite(estimate.usage) &&
+     estimate.quota-estimate.usage<minimum)
+    throw Error('Không đủ dung lượng tạm để phối WAV dài. Cần khoảng '+(minimum/1e9).toFixed(2)+' GB trống trong bộ nhớ lưu trữ của trình duyệt.');
+  const sessionName=Date.now()+'-'+crypto.randomUUID();
+  const session=await dir.getDirectoryHandle(sessionName,{create:true});
+  let currentName=null, writer=null, committed=false;
+  const readBlock=async(file,first,count)=>{
+    if(!file) return new Float32Array(count*2);
+    const bytes=await file.slice(first*8,(first+count)*8).arrayBuffer();
+    if(bytes.byteLength!==count*8) throw Error('Tệp phối tạm thiếu dữ liệu.');
+    return new Float32Array(bytes);
+  };
+  return {
+    async beginSource(){
+      const old=currentName?await (await session.getFileHandle(currentName)).getFile():null;
+      const nextName=currentName==='mix-a.f32'?'mix-b.f32':'mix-a.f32';
+      const next=await session.getFileHandle(nextName,{create:true});
+      writer=await next.createWritable();
+      return {
+        read:(first,count)=>readBlock(old,first,count),
+        write:data=>writer.write(data),
+        async finish(){
+          await writer.close(); writer=null;
+          if((await next.getFile()).size!==bytes) throw Error('Tệp phối tạm không đủ thời lượng.');
+          const previous=currentName; currentName=nextName;
+          if(previous)await session.removeEntry(previous).catch(()=>{});
+        }
+      };
+    },
+    async beginWav(header){
+      if(!currentName)throw Error('Không tìm thấy dữ liệu phối âm.');
+      const old=await (await session.getFileHandle(currentName)).getFile();
+      const handle=await session.getFileHandle('mix.wav',{create:true});
+      writer=await handle.createWritable();
+      await writer.write(header);
+      return {
+        read:(first,count)=>readBlock(old,first,count),
+        write:data=>writer.write(data),
+        async finish(){
+          await writer.close(); writer=null;
+          const file=await handle.getFile();
+          if(file.size!==44+frames*4)throw Error('Tệp WAV không đủ thời lượng.');
+          committed=true;
+          return file.slice(0,file.size,'audio/wav');
+        }
+      };
+    },
+    async cleanup(){
+      if(writer) await writer.abort().catch(()=>{});
+      if(!committed){
+        await dir.removeEntry(sessionName,{recursive:true}).catch(()=>{});
+      }else{
+        for(const name of ['mix-a.f32','mix-b.f32'])
+          await session.removeEntry(name).catch(()=>{});
+      }
+    }
+  };
+}
 async function buildWav(project,progress){
   const bySource=new Map();
   for(const track of project.tracks){
@@ -594,65 +689,92 @@ async function buildWav(project,progress){
   const Offline=window.OfflineAudioContext || window.webkitOfflineAudioContext;
   if(!Offline) throw Error(tr('Trình duyệt này không hỗ trợ xuất âm thanh.'));
   const rate=44100, frames=Math.ceil(project.length*rate), blockSize=30*rate;
+  if(!Number.isSafeInteger(frames) || frames<1 || frames*4>0xffffffff-36)
+    throw Error('Thời lượng vượt giới hạn định dạng WAV PCM.');
+  const long=project.length>=LONG_MIX_SECONDS;
   const decoder=new Offline(2,1,rate);
-  const mixLeft=new Float32Array(frames), mixRight=new Float32Array(frames);
-  const sourceCount=bySource.size;
-  const fallbackSources=[];
-  let sourceNumber=0;
-  for(const [id,tracks] of bySource){
-    const name=assets[id].name;
-    progress(sourceNumber/sourceCount*86,tr('Đang tải nguồn ')+(sourceNumber+1)+'/'+sourceCount+' · '+name);
-    const buffer=await decodeRecording(id,decoder,details=>{
-      if(details.fallback)fallbackSources.push(name+' ('+Math.round(details.duration)+'s Signature)');
-    });
+  let storage=null;
+  try {
+    // The proven in-memory path remains unchanged for shorter projects. Long
+    // projects never allocate a Float32Array as large as the entire master.
+    storage=long?await openLongWavStorage(frames):null;
+    const mixLeft=long?null:new Float32Array(frames), mixRight=long?null:new Float32Array(frames);
+    const sourceCount=bySource.size;
+    const fallbackSources=[];
+    let sourceNumber=0;
+    for(const [id,tracks] of bySource){
+      const name=assets[id].name;
+      progress(sourceNumber/sourceCount*86,tr('Đang tải nguồn ')+(sourceNumber+1)+'/'+sourceCount+' · '+name);
+      let buffer=await decodeRecording(id,decoder,details=>{
+        if(details.fallback)fallbackSources.push(name+' ('+Math.round(details.duration)+'s Signature)');
+      });
+      const pass=storage?await storage.beginSource():null;
+      for(let first=0;first<frames;first+=blockSize){
+        const count=Math.min(blockSize,frames-first);
+        const sum=pass?await pass.read(first,count):null;
+        const lead=Math.min(first,Math.round(rate*.25));
+        const from=(first-lead)/rate, to=(first+count)/rate;
+        const audible=tracks.filter(t=>t.start<to && t.start+clipDuration(t,buffer.duration,project.length)>from);
+        if(audible.length){
+          const offline=new Offline(2,count+lead,rate);
+          for(const track of audible) scheduleTrack(offline,buffer,track,from,to,-from,project.length);
+          const rendered=await offline.startRendering();
+          const left=rendered.getChannelData(0), right=rendered.getChannelData(1);
+          if(sum){
+            for(let i=0;i<count;i++){
+              sum[2*i]+=left[i+lead];
+              sum[2*i+1]+=right[i+lead];
+            }
+          }else{
+            for(let i=0;i<count;i++){
+              mixLeft[first+i]+=left[i+lead];
+              mixRight[first+i]+=right[i+lead];
+            }
+          }
+        }
+        if(pass)await pass.write(sum);
+        progress((sourceNumber+(first+count)/frames)/sourceCount*86,tr('Đang phối nguồn ')+(sourceNumber+1)+'/'+sourceCount+' · '+name);
+      }
+      if(pass)await pass.finish();
+      buffer=null;
+      sourceNumber++;
+    }
+    const header=new DataView(new ArrayBuffer(44));
+    const tag=(offset,value)=>{for(let i=0;i<value.length;i++) header.setUint8(offset+i,value.charCodeAt(i));};
+    tag(0,'RIFF');header.setUint32(4,36+frames*4,true);tag(8,'WAVE');tag(12,'fmt ');
+    header.setUint32(16,16,true);header.setUint16(20,1,true);header.setUint16(22,2,true);
+    header.setUint32(24,rate,true);header.setUint32(28,rate*4,true);
+    header.setUint16(32,4,true);header.setUint16(34,16,true);tag(36,'data');
+    header.setUint32(40,frames*4,true);
+    const wavPass=storage?await storage.beginWav(header.buffer):null;
+    const parts=storage?null:[header.buffer], tailStart=Math.max(0,frames-10*rate);
+    const master=project.master ?? 1;
+    let quiet=0,longest=0,peak=0;
     for(let first=0;first<frames;first+=blockSize){
       const count=Math.min(blockSize,frames-first);
-      const lead=Math.min(first,Math.round(rate*.25));
-      const from=(first-lead)/rate, to=(first+count)/rate;
-      const audible=tracks.filter(t=>t.start<to && t.start+clipDuration(t,buffer.duration,project.length)>from);
-      if(audible.length){
-        const offline=new Offline(2,count+lead,rate);
-        for(const track of audible) scheduleTrack(offline,buffer,track,from,to,-from,project.length);
-        const rendered=await offline.startRendering();
-        const left=rendered.getChannelData(0), right=rendered.getChannelData(1);
-        for(let i=0;i<count;i++){
-          mixLeft[first+i]+=left[i+lead];
-          mixRight[first+i]+=right[i+lead];
+      const sum=wavPass?await wavPass.read(first,count):null;
+      const pcm=new DataView(new ArrayBuffer(count*4));
+      for(let i=0;i<count;i++){
+        const index=first+i,left=(sum?sum[2*i]:mixLeft[index])*master,right=(sum?sum[2*i+1]:mixRight[index])*master;
+        const amplitude=Math.max(Math.abs(left),Math.abs(right));
+        peak=Math.max(peak,amplitude);
+        pcm.setInt16(i*4,Math.round(clamp(left,-1,1)*32767),true);
+        pcm.setInt16(i*4+2,Math.round(clamp(right,-1,1)*32767),true);
+        if(index>=tailStart){
+          quiet=amplitude<.001?quiet+1:0;
+          longest=Math.max(longest,quiet);
         }
       }
-      progress((sourceNumber+(first+count)/frames)/sourceCount*86,tr('Đang phối nguồn ')+(sourceNumber+1)+'/'+sourceCount+' · '+name);
+      if(wavPass)await wavPass.write(pcm.buffer);
+      else parts.push(pcm.buffer);
+      progress(86+(first+count)/frames*13,tr('Đang đóng gói tệp WAV'));
+      await new Promise(resolve=>setTimeout(resolve,0));
     }
-    sourceNumber++;
+    const blob=wavPass?await wavPass.finish():new Blob(parts,{type:'audio/wav'});
+    return {blob,silence:longest/rate,clipped:peak>1,duration:frames/rate,fallbackSources};
+  }finally{
+    if(storage)await storage.cleanup();
   }
-  const header=new DataView(new ArrayBuffer(44));
-  const tag=(offset,value)=>{for(let i=0;i<value.length;i++) header.setUint8(offset+i,value.charCodeAt(i));};
-  tag(0,'RIFF');header.setUint32(4,36+frames*4,true);tag(8,'WAVE');tag(12,'fmt ');
-  header.setUint32(16,16,true);header.setUint16(20,1,true);header.setUint16(22,2,true);
-  header.setUint32(24,rate,true);header.setUint32(28,rate*4,true);
-  header.setUint16(32,4,true);header.setUint16(34,16,true);tag(36,'data');
-  header.setUint32(40,frames*4,true);
-  const parts=[header.buffer], tailStart=Math.max(0,frames-10*rate);
-  const master=project.master ?? 1;
-  let quiet=0,longest=0,peak=0;
-  for(let first=0;first<frames;first+=blockSize){
-    const count=Math.min(blockSize,frames-first);
-    const pcm=new DataView(new ArrayBuffer(count*4));
-    for(let i=0;i<count;i++){
-      const index=first+i,left=mixLeft[index]*master,right=mixRight[index]*master;
-      const amplitude=Math.max(Math.abs(left),Math.abs(right));
-      peak=Math.max(peak,amplitude);
-      pcm.setInt16(i*4,Math.round(clamp(left,-1,1)*32767),true);
-      pcm.setInt16(i*4+2,Math.round(clamp(right,-1,1)*32767),true);
-      if(index>=tailStart){
-        quiet=amplitude<.001?quiet+1:0;
-        longest=Math.max(longest,quiet);
-      }
-    }
-    parts.push(pcm.buffer);
-    progress(86+(first+count)/frames*13,tr('Đang đóng gói tệp WAV'));
-    await new Promise(resolve=>setTimeout(resolve,0));
-  }
-  return {blob:new Blob(parts,{type:'audio/wav'}),silence:longest/rate,clipped:peak>1,duration:frames/rate,fallbackSources};
 }
 const videoEnabled = Boolean($('video-input'));
 let exporting=false, audioExport=null, videoExport=null, clipUrl=null;
@@ -673,7 +795,7 @@ function stageError(step,error){
   const detail=typeof error==='string'?error:error?.message;
   let message=detail || tr('Trình duyệt dừng xử lý. Hãy thử lại bước này.');
   if(error?.name==='QuotaExceededError'){
-    message=tr('Không đủ dung lượng lưu tệp MP4 trên thiết bị.');
+    message=step==='audio'?'Không đủ dung lượng lưu WAV và tệp phối tạm trên thiết bị.':tr('Không đủ dung lượng lưu tệp MP4 trên thiết bị.');
   } else if(/out of memory|memory access out of bounds|array buffer allocation|allocation failed|^Aborted\(\)/i.test(detail || '')){
     message=tr('Trình duyệt hết bộ nhớ khi xử lý tệp.');
   }
@@ -713,6 +835,7 @@ function syncWorkflow(){
   $('mix-controls').inert=exporting;
   $('mix-editor').inert=exporting;
   $('minutes').disabled=exporting || homepageWavOnly;
+  if($('duration-preset')) $('duration-preset').disabled=exporting || homepageWavOnly;
   $('render').disabled=exporting;
   if(!videoEnabled) return;
   $('video-input').disabled=exporting;
@@ -835,7 +958,7 @@ async function readClip(mp4,blob){
   } finally {input.dispose();}
 }
 let exportDirectory;
-async function openMp4Target(mp4){
+async function openMp4Target(mp4,requireDisk=false){
   if(!exportDirectory){
     exportDirectory=(async()=>{
       try {
@@ -867,6 +990,7 @@ async function openMp4Target(mp4){
       throw error;
     }
   }
+  if(requireDisk) throw Error('Xuất MP4 dài cần trình duyệt hỗ trợ ghi tệp trực tiếp trên máy (Chrome/Edge bản mới).');
   const target=new mp4.BufferTarget();
   return {target,finish:()=>new Blob([target.buffer],{type:'video/mp4'})};
 }
@@ -881,7 +1005,7 @@ async function writeVideoMp4(mp4,clip,duration,step,aac){
       audioTrack=await input.getPrimaryAudioTrack();
       if(!audioTrack) throw Error(tr('Bản phối đã mã hóa không có luồng âm thanh.'));
     }
-    destination=await openMp4Target(mp4);
+    destination=await openMp4Target(mp4,duration>=LONG_MIX_SECONDS);
     output=new mp4.Output({target:destination.target,format:new mp4.Mp4OutputFormat({fastStart:'reserve'})});
     const videoSource=new mp4.EncodedVideoPacketSource('avc');
     output.addVideoTrack(videoSource,{maximumPacketCount:frames});
