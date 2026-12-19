@@ -20,7 +20,7 @@
   try {
     // Namespaced storage is provided by studio-engine.js; initialize only new slots.
     if (!localStorage.getItem(projectStorageKey)) {
-      const seconds=scene==='A'?12:600;
+      const seconds=scene==='A'?12:1800;
       mix={title:scene==='A'?'Intro · Phân cảnh A':'Ambience · Phân cảnh B',
         length:seconds,master:1,tracks:[],videoPrompt:''};
       saveLocal();render();

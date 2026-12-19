@@ -725,6 +725,13 @@ function renderInspector() {
 function render(keepInspector = false) {
   $('title').value = mix.title;
   $('minutes').value = homepageWavOnly?10:mix.length / 60;
+  if($('duration-preset')){
+    $('duration-preset').closest('label').style.display=dualSceneSlot==='A'?'none':'';
+    const minutes=mix.length/60, value=String(minutes);
+    $('duration-preset').value=[10,30,60].includes(minutes)?value:'custom';
+    $('duration-preset').querySelector('option[value="custom"]').textContent=
+      [10,30,60].includes(minutes)?'Tùy chỉnh':('Tùy chỉnh · '+Number(minutes.toFixed(2))+' phút');
+  }
   if ($('video-prompt')) $('video-prompt').value = mix.videoPrompt || '';
   $('seek').max = mix.length;
   $('master').value = Math.round((mix.master ?? 1) * 100);
@@ -764,9 +771,22 @@ $('seek').oninput = () => locate(Number($('seek').value));
 $('time-ruler').onclick = event => seekFromPointer(event, $('time-ruler'));
 $('zoom').onchange = () => { zoom = Number($('zoom').value); renderTimeline(); };
 $('title').onchange = () => change(() => { mix.title = $('title').value.trim() || tr('Bản phối chưa đặt tên'); });
-$('minutes').onchange = () => {
-  if(homepageWavOnly){$('minutes').value='10';return;}
-  change(() => { mix.length = clamp(Number($('minutes').value) * 60, dualSceneSlot==='A'?1:6, 10800); });
+function applyMixMinutes(minutes){
+  if(homepageWavOnly || !Number.isFinite(minutes) || minutes<=0){render();return;}
+  change(() => resizeMixDuration(mix,minutes*60,dualSceneSlot==='A'?1:6));
+  // A normalized no-op still needs to restore the displayed canonical value.
+  $('minutes').value=mix.length/60;
+}
+$('minutes').onchange = () => applyMixMinutes($('minutes').valueAsNumber);
+if($('duration-preset')) $('duration-preset').onchange = () => {
+  const value=$('duration-preset').value;
+  if(value==='custom'){
+    $('video-studio').scrollIntoView({behavior:'smooth'});
+    $('minutes').focus({preventScroll:true});
+    render(true);
+    return;
+  }
+  applyMixMinutes(Number(value));
 };
 if ($('video-prompt')) $('video-prompt').onchange = () => change(() => { mix.videoPrompt = $('video-prompt').value; });
 $('master').oninput = () => {
@@ -808,7 +828,7 @@ function mountPublishedPicker(){
 mountPublishedPicker();
 $('clear').onclick = () => {
   $('clear').closest('details').open = false;
-  replaceProject({title: tr('Bản phối chưa đặt tên'), length: homepageWavOnly?600:1800, tracks: []});
+  replaceProject({title: tr('Bản phối chưa đặt tên'), length: homepageWavOnly?600:dualSceneSlot==='A'?12:DEFAULT_MIX_SECONDS, tracks: []});
 };
 $('share').onclick = async () => {
   const url = new URL(location.href);

@@ -4,6 +4,13 @@ on:
     branches: [private-studio]
     paths:
       - 'private-studio/**'
+      - 'index.html'
+      - 'vi/index.html'
+      - 'studio-engine.js'
+      - 'studio-ui.js'
+      - 'studio.css'
+      - 'test/studio-long-wav.test.mjs'
+
       - '.github/workflows/private_studio_auth_qa.yml'
   workflow_dispatch:
 permissions:
@@ -27,3 +34,15 @@ jobs:
       - name: Install FFmpeg for browser QA fixture
         run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
       - run: node private-studio/test_root_browser.mjs
+  long-wav:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test test/studio-long-wav.test.mjs test/studio-source-duration.test.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: if ! command -v google-chrome && ! command -v chromium; then npx playwright install chromium --with-deps; fi
+      - run: node private-studio/test_long_mix_browser.mjs
